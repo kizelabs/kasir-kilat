@@ -185,7 +185,7 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
       <div
         data-visible={count > 0}
         aria-hidden={count === 0}
-        className="motion-bar fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface-subtle/95 px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-sm backdrop-blur-[2px] tablet:hidden"
+        className="motion-bar fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface-subtle px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-sm tablet:hidden"
       >
         <div className="flex items-center gap-2">
           <Button

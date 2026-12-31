@@ -17,7 +17,7 @@ function DialogContent({ className, children, ...props }: DialogPrimitive.Popup.
     <DialogPrimitive.Portal>
       <DialogPrimitive.Backdrop
         data-slot="dialog-overlay"
-        className="fixed inset-0 z-40 bg-foreground/45 backdrop-blur-[2px]"
+        className="fixed inset-0 z-40 bg-foreground/45"
       />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
@@ -45,7 +45,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="dialog-body" className={cn("grid min-h-0 gap-3 overflow-y-auto p-4 tablet:gap-4", className)} {...props} />
+  return <div data-slot="dialog-body" className={cn("grid min-h-0 gap-3 overflow-y-auto overscroll-contain p-4 tablet:gap-4", className)} {...props} />
 }
 
 function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {

@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md border font-semibold select-none transition-[background-color,border-color,color,box-shadow,scale,translate,transform,opacity] duration-[var(--duration-instant)] ease-[var(--ease-out)] enabled:active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-45",
+  "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md border font-semibold select-none transition-[background-color,border-color,color,box-shadow,scale,translate,transform,opacity] duration-[var(--duration-instant)] ease-[var(--ease-out)] enabled:active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45",
   {
     variants: {
       variant: {
@@ -21,7 +21,7 @@ const buttonVariants = cva(
           "border-destructive-border bg-background text-destructive enabled:hover:border-destructive/40 enabled:hover:bg-destructive-soft",
         "destructive-ghost":
           "border-transparent bg-transparent text-destructive enabled:hover:bg-destructive-soft",
-        row: "w-full justify-start gap-3 rounded-none border-0 border-b border-border bg-transparent text-left font-normal enabled:hover:bg-surface-subtle enabled:active:scale-[0.992] enabled:active:bg-primary-soft",
+        row: "w-full justify-start gap-3 rounded-none border-0 border-b border-border bg-transparent text-left font-normal enabled:hover:bg-surface-subtle enabled:active:scale-[0.994] enabled:active:bg-primary-soft",
       },
       size: {
         default: "min-h-12 px-4 py-2 text-sm",

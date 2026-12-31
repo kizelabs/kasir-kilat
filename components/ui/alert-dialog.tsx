@@ -16,7 +16,7 @@ function AlertDialogContent({ className, ...props }: AlertDialogPrimitive.Popup.
       <AlertDialogPrimitive.Backdrop
         forceRender
         data-slot="alert-dialog-overlay"
-        className="fixed inset-0 z-40 bg-foreground/45 backdrop-blur-[2px]"
+        className="fixed inset-0 z-40 bg-foreground/45"
       />
       <AlertDialogPrimitive.Popup
         data-slot="alert-dialog-content"

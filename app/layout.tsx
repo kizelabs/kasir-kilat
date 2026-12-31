@@ -9,10 +9,35 @@ const marker = Permanent_Marker({ subsets: ["latin"], weight: "400", variable: "
 export const metadata: Metadata = {
   title: "Kasir Jiu Dimsum",
   description: "Aplikasi kasir Jiu Dimsum",
-  icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
+  applicationName: "Kasir Jiu Dimsum",
+  appleWebApp: {
+    capable: true,
+    title: "Kasir Jiu",
+    statusBarStyle: "black-translucent",
+  },
+  other: {
+    "apple-mobile-web-app-capable": "yes",
+  },
+  formatDetection: {
+    telephone: false,
+  },
+  icons: {
+    icon: [
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#c4141c" };
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: "cover",
+  themeColor: "#c4141c",
+};
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (

@@ -64,20 +64,21 @@
   --input: #9b9085;
   --ring: #1a1513;
 
-  /* Elevation shadows (warm ink tinted) */
-  --shadow-xs: 0 1px 2px rgb(23 18 18 / 0.05);
-  --shadow-sm: 0 2px 8px -2px rgb(23 18 18 / 0.08), 0 1px 2px rgb(23 18 18 / 0.04);
-  --shadow-lg: 0 16px 40px -8px rgb(23 18 18 / 0.18), 0 4px 12px -4px rgb(23 18 18 / 0.08);
+  /* Elevation shadows (warm ink tinted — lightweight single-pass for mobile GPU 60fps) */
+  --shadow-xs: 0 1px 2px rgb(26 21 19 / 0.06);
+  --shadow-sm: 0 2px 10px rgb(26 21 19 / 0.10);
+  --shadow-lg: 0 8px 24px rgb(26 21 19 / 0.16);
 
-  /* Motion tokens */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  /* Motion tokens — silky deceleration curves & GPU-friendly durations */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
-  --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
-  --duration-instant: 130ms;
-  --duration-fast: 180ms;
-  --duration-normal: 240ms;
-  --duration-sheet: 280ms;
+  --ease-spring: cubic-bezier(0.22, 1.28, 0.36, 1);
+  --duration-instant: 180ms;
+  --duration-fast: 240ms;
+  --duration-normal: 320ms;
+  --duration-sheet: 380ms;
+  --duration-sheet-exit: 280ms;
 }
 
 @theme inline {
@@ -150,6 +151,7 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    touch-action: pan-x pan-y;
   }
 
   * {
@@ -168,6 +170,16 @@
 
   body {
     @apply bg-background font-sans text-base leading-normal text-foreground antialiased;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: pan-x pan-y;
+  }
+
+  button,
+  a,
+  [role="tab"],
+  [role="checkbox"] {
+    touch-action: manipulation;
+    -webkit-touch-callout: none;
   }
 }
 
@@ -183,6 +195,7 @@
 [data-slot="alert-dialog-overlay"] {
   opacity: 1;
   transition: opacity var(--duration-normal) var(--ease-out);
+  will-change: opacity;
 
   @starting-style {
     opacity: 0;
@@ -199,51 +212,56 @@
 [data-slot="dialog-overlay"][data-ending-style],
 [data-slot="alert-dialog-overlay"][data-ending-style] {
   transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-in-out);
 }
 
-/* Mobile bottom sheet: full slide from bottom edge */
+/* Mobile bottom sheet: silky GPU slide from bottom edge */
 [data-slot="dialog-content"] {
   opacity: 1;
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  contain: layout style;
   transition:
     transform var(--duration-sheet) var(--ease-sheet),
     opacity var(--duration-fast) var(--ease-out);
   will-change: transform, opacity;
 
   @starting-style {
-    opacity: 0;
-    transform: translateY(100%);
+    opacity: 0.4;
+    transform: translate3d(0, 100%, 0);
   }
 }
 
 [data-slot="dialog-content"][data-starting-style],
 [data-slot="dialog-content"][data-ending-style] {
-  opacity: 0;
-  transform: translateY(100%);
+  opacity: 0.4;
+  transform: translate3d(0, 100%, 0);
 }
 
 [data-slot="dialog-content"][data-ending-style] {
-  transition-duration: 200ms;
+  opacity: 0;
+  transition-duration: var(--duration-sheet-exit);
+  transition-timing-function: var(--ease-sheet);
 }
 
-/* Tablet/desktop centered modal: crisp scale + lift */
+/* Tablet/desktop centered modal: silky scale + lift */
 @media (min-width: 48rem) {
   [data-slot="dialog-content"] {
-    transform: translateY(-50%) scale(1);
+    transform: translate3d(0, -50%, 0) scale(1);
     transition:
       transform var(--duration-normal) var(--ease-out),
       opacity var(--duration-fast) var(--ease-out);
 
     @starting-style {
       opacity: 0;
-      transform: translateY(calc(-50% + 12px)) scale(0.95);
+      transform: translate3d(0, calc(-50% + 16px), 0) scale(0.96);
     }
   }
 
   [data-slot="dialog-content"][data-starting-style],
   [data-slot="dialog-content"][data-ending-style] {
     opacity: 0;
-    transform: translateY(calc(-50% + 12px)) scale(0.95);
+    transform: translate3d(0, calc(-50% + 16px), 0) scale(0.96);
   }
 
   [data-slot="dialog-content"][data-ending-style] {
@@ -255,7 +273,9 @@
 /* AlertDialog centered modal */
 [data-slot="alert-dialog-content"] {
   opacity: 1;
-  transform: translate(-50%, -50%) scale(1);
+  transform: translate3d(-50%, -50%, 0) scale(1);
+  backface-visibility: hidden;
+  contain: layout style;
   transition:
     transform var(--duration-normal) var(--ease-out),
     opacity var(--duration-fast) var(--ease-out);
@@ -263,14 +283,14 @@
 
   @starting-style {
     opacity: 0;
-    transform: translate(-50%, calc(-50% + 8px)) scale(0.94);
+    transform: translate3d(-50%, calc(-50% + 12px), 0) scale(0.95);
   }
 }
 
 [data-slot="alert-dialog-content"][data-starting-style],
 [data-slot="alert-dialog-content"][data-ending-style] {
   opacity: 0;
-  transform: translate(-50%, calc(-50% + 8px)) scale(0.94);
+  transform: translate3d(-50%, calc(-50% + 12px), 0) scale(0.95);
 }
 
 [data-slot="alert-dialog-content"][data-ending-style] {
@@ -278,14 +298,13 @@
   transition-timing-function: var(--ease-in-out);
 }
 
-/* Sliding Tabs indicator powered by Base UI CSS vars */
+/* Sliding Tabs indicator — compositor-only transform (zero layout thrash on mobile GPUs) */
 [data-slot="tabs-indicator"] {
-  transform: translateX(var(--active-tab-left, 0px));
+  transform: translate3d(var(--active-tab-left, 0px), 0, 0);
   width: var(--active-tab-width, 0px);
-  transition:
-    transform var(--duration-normal) var(--ease-out),
-    width var(--duration-normal) var(--ease-out);
-  will-change: transform, width;
+  backface-visibility: hidden;
+  transition: transform var(--duration-normal) var(--ease-out);
+  will-change: transform;
 }
 
 /* Checkbox checkmark spring pop */
@@ -298,14 +317,14 @@
 
   @starting-style {
     opacity: 0;
-    transform: scale(0.5);
+    transform: scale(0.55);
   }
 }
 
 [data-slot="checkbox-indicator"][data-starting-style],
 [data-slot="checkbox-indicator"][data-ending-style] {
   opacity: 0;
-  transform: scale(0.5);
+  transform: scale(0.55);
 }
 
 /* ── Micro-animation keyframes & helpers ──────────────────────────────── */
@@ -313,11 +332,11 @@
 @keyframes kk-enter {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translate3d(0, 10px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -333,11 +352,11 @@
 @keyframes kk-pop {
   0% {
     opacity: 0;
-    transform: scale(0.8);
+    transform: scale(0.84);
   }
   65% {
     opacity: 1;
-    transform: scale(1.08);
+    transform: scale(1.06);
   }
   100% {
     opacity: 1;
@@ -347,10 +366,10 @@
 
 @keyframes kk-tick {
   0% {
-    transform: scale(0.86);
+    transform: scale(0.9);
   }
-  60% {
-    transform: scale(1.08);
+  55% {
+    transform: scale(1.06);
   }
   100% {
     transform: scale(1);
@@ -359,27 +378,27 @@
 
 @keyframes kk-shake {
   0%, 100% {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
   20% {
-    transform: translateX(-6px);
+    transform: translate3d(-6px, 0, 0);
   }
   45% {
-    transform: translateX(5px);
+    transform: translate3d(5px, 0, 0);
   }
   70% {
-    transform: translateX(-3px);
+    transform: translate3d(-3px, 0, 0);
   }
 }
 
 @keyframes kk-toast {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.96);
+    transform: translate3d(0, 12px, 0) scale(0.96);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
@@ -392,34 +411,35 @@
 }
 
 .motion-pop {
-  animation: kk-pop 200ms var(--ease-out) backwards;
+  animation: kk-pop var(--duration-fast) var(--ease-out) backwards;
 }
 
 .motion-tick {
-  animation: kk-tick 180ms var(--ease-out) backwards;
+  animation: kk-tick 220ms var(--ease-out) backwards;
 }
 
 .motion-shake {
-  animation: kk-shake 280ms var(--ease-out) backwards;
+  animation: kk-shake 320ms var(--ease-out) backwards;
 }
 
 .motion-toast {
-  animation: kk-toast 200ms var(--ease-out) backwards;
+  animation: kk-toast var(--duration-fast) var(--ease-out) backwards;
 }
 
-/* Mobile sticky cart bar: smooth slide-up & slide-down */
+/* Mobile sticky cart bar: silky GPU slide-up & slide-down */
 .motion-bar {
-  transform: translateY(100%);
+  transform: translate3d(0, 100%, 0);
   opacity: 0;
   pointer-events: none;
+  backface-visibility: hidden;
+  contain: layout style;
   transition:
     transform var(--duration-sheet) var(--ease-sheet),
     opacity var(--duration-fast) var(--ease-out);
-  will-change: transform, opacity;
 }
 
 .motion-bar[data-visible="true"] {
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
   opacity: 1;
   pointer-events: auto;
 }
@@ -430,7 +450,7 @@
   grid-template-rows: 0fr;
   opacity: 0;
   transition:
-    grid-template-rows var(--duration-normal) var(--ease-in-out),
+    grid-template-rows var(--duration-normal) var(--ease-out),
     opacity var(--duration-fast) var(--ease-out);
 }
 
@@ -441,12 +461,12 @@
 
 .motion-collapsible > div {
   overflow: hidden;
-  transform: translateY(-4px);
+  transform: translate3d(0, -6px, 0);
   transition: transform var(--duration-normal) var(--ease-out);
 }
 
 .motion-collapsible[data-open="true"] > div {
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
 }
 
 @media (prefers-reduced-motion: reduce) {

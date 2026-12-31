@@ -1,5 +1,5 @@
 "use client";
-import { LogOutIcon, PrinterIcon, RefreshCwIcon, WifiOffIcon } from "lucide-react";
+import { LogOutIcon, PrinterIcon, RefreshCwIcon, ShareIcon, WifiOffIcon, XIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,7 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [printer, setPrinter] = useState("");
   const [leaving, setLeaving] = useState(false);
+  const [showIosInstall, setShowIosInstall] = useState(false);
   const header = useRef<HTMLElement>(null);
 
   const changeRole = useCallback((next: Role | null) => {
@@ -69,18 +70,29 @@ export default function App() {
     setMenuState(store.getMenu());
     setPending(store.pendingCount());
     setOnline(navigator.onLine);
+    const ua = navigator.userAgent;
+    const isIos = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const standalone =
+      (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+      window.matchMedia("(display-mode: standalone)").matches;
+    const dismissed = localStorage.getItem("kasir.iosInstallDismissed") === "1";
+    setShowIosInstall(isIos && !standalone && !dismissed);
     setReady(true);
+
+    const preventGesture = (e: Event) => e.preventDefault();
+    document.addEventListener("gesturestart", preventGesture, { passive: false });
 
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
       navigator.serviceWorker.register("/sw.js").then(async () => {
         await navigator.serviceWorker.ready;
         await document.fonts.ready;
         // Files loaded before the worker took control are cached here, so the first visit works offline.
-        const cache = await caches.open("kasir-v1");
+        const cache = await caches.open("kasir-v2");
         const files = performance.getEntriesByType("resource").map((e) => e.name).filter((u) => u.includes("/_next/static/"));
         await Promise.allSettled(files.map((file) => cache.add(file)));
       });
     }
+    return () => document.removeEventListener("gesturestart", preventGesture);
   }, []);
 
   useEffect(() => {
@@ -135,6 +147,11 @@ export default function App() {
     } catch {
       setNotice("Keluar butuh koneksi internet.");
     }
+  }
+
+  function dismissIosInstall() {
+    localStorage.setItem("kasir.iosInstallDismissed", "1");
+    setShowIosInstall(false);
   }
 
   if (!ready) return <p className={empty}>Membuka kasir...</p>;
@@ -201,6 +218,21 @@ export default function App() {
           </div>
         )}
       </header>
+      {showIosInstall && (
+        <div
+          role="status"
+          className="motion-enter flex items-center gap-2 border-b border-border bg-surface-subtle px-4 py-2 text-xs text-foreground-secondary"
+        >
+          <ShareIcon className="size-4 shrink-0 text-primary" strokeWidth={2} aria-hidden="true" />
+          <span className="flex-1">
+            Pasang di iPhone/iPad: ketuk <strong className="font-semibold text-foreground">Bagikan</strong> lalu pilih{" "}
+            <strong className="font-semibold text-foreground">Tambah ke Layar Utama</strong>.
+          </span>
+          <Button variant="ghost" size="icon-sm" aria-label="Tutup panduan pasang" onClick={dismissIosInstall}>
+            <XIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+          </Button>
+        </div>
+      )}
       {(!online || pending > 0 || notice) && (
         <Alert
           role="status"

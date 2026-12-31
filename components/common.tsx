@@ -1,6 +1,6 @@
 "use client";
 import { ChevronDownIcon, DeleteIcon, MinusIcon, PlusIcon, StarIcon, Trash2Icon, XIcon } from "lucide-react";
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -56,9 +56,20 @@ export function AppDialog({
   footer?: ReactNode;
   children: ReactNode;
 }) {
+  const [mounted, setMounted] = useState(false);
   const [internalOpen, setInternalOpen] = useState(true);
+  const mountedRef = useRef(false);
   const closedRef = useRef(false);
-  const isOpen = controlledOpen === undefined ? internalOpen : controlledOpen && internalOpen;
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      mountedRef.current = true;
+      setMounted(true);
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  const isOpen = mounted && (controlledOpen === undefined ? internalOpen : controlledOpen && internalOpen);
 
   function finishClose() {
     if (closedRef.current) return;
@@ -76,7 +87,7 @@ export function AppDialog({
         }
       }}
       onOpenChangeComplete={(openNow) => {
-        if (!openNow) finishClose();
+        if (!openNow && mountedRef.current) finishClose();
       }}
     >
       <DialogContent>
@@ -103,18 +114,28 @@ export function ConfirmDialog({ title, description, confirmLabel, disabled, onCo
   onClose: () => void;
   children?: ReactNode;
 }) {
+  const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(true);
+  const mountedRef = useRef(false);
   const confirmedRef = useRef(false);
   const finishedRef = useRef(false);
 
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      mountedRef.current = true;
+      setMounted(true);
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
+
   return (
     <AlertDialog
-      open={open}
+      open={mounted && open}
       onOpenChange={(next) => {
         if (!next) setOpen(false);
       }}
       onOpenChangeComplete={(openNow) => {
-        if (!openNow && !finishedRef.current) {
+        if (!openNow && mountedRef.current && !finishedRef.current) {
           finishedRef.current = true;
           if (confirmedRef.current) onConfirm();
           onClose();
@@ -274,7 +295,7 @@ export function MoneyInput({ label, value, prefix = "Rp", onChange }: {
     setOpen((prev) => {
       const next = !prev;
       if (next) {
-        setTimeout(() => padRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }), 240);
+        setTimeout(() => padRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }), 300);
       }
       return next;
     });
