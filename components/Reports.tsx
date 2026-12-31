@@ -4,13 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import writeExcelFile from "write-excel-file/browser";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { rupiah } from "../lib/calc";
 import { getSales, saveSale } from "../lib/client/store";
 import { HEADERS, sheetData, summarize } from "../lib/report";
 import type { Sale } from "../lib/types";
-import { caption, CategoryHeading, Choices, empty, muted, price, row, rowText } from "./common";
+import { caption, CategoryHeading, Choices, DateInput, empty, muted, price, row, rowText } from "./common";
 import ReceiptDialog from "./ReceiptDialog";
 
 const day = (date: Date) =>
@@ -116,14 +114,8 @@ export default function Reports({ onExpired, onChanged }: { onExpired: () => voi
           </div>
 
           <div className="grid grid-cols-2 gap-3 tablet:max-w-md">
-            <Field>
-              <FieldLabel htmlFor="from">Dari</FieldLabel>
-              <Input id="from" type="date" className="bg-background" value={from} max={to} onChange={(e) => e.target.value && range(e.target.value, to)} />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="to">Sampai</FieldLabel>
-              <Input id="to" type="date" className="bg-background" value={to} min={from} onChange={(e) => e.target.value && range(from, e.target.value)} />
-            </Field>
+            <DateInput id="from" label="Dari" value={from} max={to} onChange={(next) => range(next, to)} />
+            <DateInput id="to" label="Sampai" value={to} min={from} onChange={(next) => range(from, next)} />
           </div>
         </div>
       </div>

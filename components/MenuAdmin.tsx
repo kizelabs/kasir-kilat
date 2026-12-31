@@ -10,7 +10,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { rupiah } from "../lib/calc";
 import { itemName } from "../lib/menu";
 import type { Kind, MenuItem } from "../lib/types";
-import { AppDialog, CategoryHeading, ConfirmDialog, empty, MoneyInput, muted, price, rowText, Star, stack } from "./common";
+import { AppDialog, CategoryHeading, ConfirmDialog, empty, MoneyInput, muted, price, rowText, Star, stack, SwipeToDelete } from "./common";
 
 const KINDS: [Kind, string][] = [["item", "Menu"], ["sauce", "Saus"], ["topping", "Topping"], ["addon", "Tambahan berbayar"]];
 
@@ -24,6 +24,7 @@ export default function MenuAdmin({ menu, onSaved, onExpired }: {
   const [closing, setClosing] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   const [deletingItem, setDeletingItem] = useState(false);
+  const [swipedItem, setSwipedItem] = useState<MenuItem | null>(null);
   const [deletingCategory, setDeletingCategory] = useState<{ name: string; count: number } | null>(null);
   const [error, setError] = useState("");
   const [pageError, setPageError] = useState("");
@@ -95,22 +96,29 @@ export default function MenuAdmin({ menu, onSaved, onExpired }: {
     }
   }
 
-  async function removeItem() {
-    if (!editing) return;
+  async function removeItemById(id: string, fromDialog: boolean) {
     setBusy(true);
-    setError("");
+    if (fromDialog) setError("");
+    else setPageError("");
     try {
       const response = await fetch("/api/menu", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: editing.id }),
+        body: JSON.stringify({ id }),
       });
       if (response.status === 401) return onExpired();
-      if (!response.ok) return setError((await response.json().catch(() => ({}))).error ?? "Menu gagal dihapus.");
+      if (!response.ok) {
+        const msg = (await response.json().catch(() => ({}))).error ?? "Menu gagal dihapus.";
+        if (fromDialog) setError(msg);
+        else setPageError(msg);
+        return;
+      }
       await onSaved();
-      setClosing(true);
+      if (fromDialog) setClosing(true);
     } catch {
-      setError("Tidak ada koneksi. Menghapus menu butuh internet.");
+      const msg = "Tidak ada koneksi. Menghapus menu butuh internet.";
+      if (fromDialog) setError(msg);
+      else setPageError(msg);
     } finally {
       setBusy(false);
     }
@@ -203,26 +211,33 @@ export default function MenuAdmin({ menu, onSaved, onExpired }: {
           )}
 
           {group.items.map((item) => (
-            <Button key={item.id} variant="row" size="row" onClick={() => open(item)}>
-              <span className={`${rowText} ${item.active ? "" : "text-muted-foreground"}`}>
-                <span className={item.active ? "font-medium text-foreground" : "line-through"}>
-                  {itemName(item)}
-                </span>
-                {item.detail && <span className={`${muted} ml-1`}>{item.detail}</span>}
-                {item.star && <Star />}
-              </span>
-              <span className="inline-flex shrink-0 items-center gap-2">
-                {!item.active && (
-                  <span className="inline-flex h-6 items-center rounded-sm bg-surface-muted px-2 text-xs font-medium text-muted-foreground">
-                    Disembunyikan
+            <SwipeToDelete
+              key={item.id}
+              label={`${itemName(item)} ${item.detail}`.trim()}
+              disabled={busy}
+              onDelete={() => setSwipedItem(item)}
+            >
+              <Button variant="row" size="row" onClick={() => open(item)}>
+                <span className={`${rowText} ${item.active ? "" : "text-muted-foreground"}`}>
+                  <span className={item.active ? "font-medium text-foreground" : "line-through"}>
+                    {itemName(item)}
                   </span>
-                )}
-                {(item.kind === "item" || item.kind === "addon") && (
-                  <span className={item.active ? price : `${price} text-muted-foreground`}>{rupiah(item.price)}</span>
-                )}
-                <ChevronRightIcon className="size-4 text-muted-foreground" strokeWidth={2} aria-hidden="true" />
-              </span>
-            </Button>
+                  {item.detail && <span className={`${muted} ml-1`}>{item.detail}</span>}
+                  {item.star && <Star />}
+                </span>
+                <span className="inline-flex shrink-0 items-center gap-2">
+                  {!item.active && (
+                    <span className="inline-flex h-6 items-center rounded-sm bg-surface-muted px-2 text-xs font-medium text-muted-foreground">
+                      Disembunyikan
+                    </span>
+                  )}
+                  {(item.kind === "item" || item.kind === "addon") && (
+                    <span className={item.active ? price : `${price} text-muted-foreground`}>{rupiah(item.price)}</span>
+                  )}
+                  <ChevronRightIcon className="size-4 text-muted-foreground" strokeWidth={2} aria-hidden="true" />
+                </span>
+              </Button>
+            </SwipeToDelete>
           ))}
         </section>
       ))}
@@ -329,10 +344,20 @@ export default function MenuAdmin({ menu, onSaved, onExpired }: {
               description={`${`${itemName(editing)} ${editing.detail}`.trim()} akan dihapus permanen. Riwayat transaksi lama tetap tersimpan.`}
               confirmLabel="Ya, hapus"
               onClose={() => setDeletingItem(false)}
-              onConfirm={removeItem}
+              onConfirm={() => removeItemById(editing.id, true)}
             />
           )}
         </AppDialog>
+      )}
+
+      {swipedItem && (
+        <ConfirmDialog
+          title="Hapus menu ini?"
+          description={`${`${itemName(swipedItem)} ${swipedItem.detail}`.trim()} akan dihapus permanen. Riwayat transaksi lama tetap tersimpan.`}
+          confirmLabel="Ya, hapus"
+          onClose={() => setSwipedItem(null)}
+          onConfirm={() => removeItemById(swipedItem.id, false)}
+        />
       )}
 
       {deletingCategory && (

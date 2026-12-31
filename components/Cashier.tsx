@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { lineTotal, optionText, rupiah, shortPrice, subtotalOf, unitPrice } from "../lib/calc";
 import { lineOf, productsOf, type Product } from "../lib/menu";
 import type { Line, MenuItem, Sale } from "../lib/types";
-import { AppDialog, caption, CategoryHeading, ConfirmDialog, empty, grandTotal, muted, price, rowText, Star, Stepper } from "./common";
+import { AppDialog, caption, CategoryHeading, ConfirmDialog, empty, grandTotal, muted, price, rowText, Star, Stepper, SwipeToDelete } from "./common";
 import OptionsDialog from "./OptionsDialog";
 import PayDialog from "./PayDialog";
 import ReceiptDialog from "./ReceiptDialog";
@@ -326,28 +326,32 @@ function Cart({ cart, count, setCart, onPay }: {
           const opts = optionText(line);
           const showUnit = line.qty > 1 || line.addons.length > 0;
           return (
-            <li key={line.key} className="motion-enter flex flex-col gap-2 border-b border-border py-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1 wrap-anywhere">
-                  <strong className="text-sm font-semibold text-foreground">{line.name}</strong>
-                  {line.detail && <span className={`${caption} ml-1`}>{line.detail}</span>}
+            <li key={line.key} className="motion-enter border-b border-border">
+              <SwipeToDelete label={`${line.name} ${line.detail}`.trim()} onDelete={() => setRemoving(line)}>
+                <div className="flex flex-col gap-2 py-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1 wrap-anywhere">
+                      <strong className="text-sm font-semibold text-foreground">{line.name}</strong>
+                      {line.detail && <span className={`${caption} ml-1`}>{line.detail}</span>}
+                    </div>
+                    <span key={line.qty} className={`${price} motion-tick`}>{rupiah(lineTotal(line))}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      {opts && <span className={`${caption} block wrap-anywhere`}>{opts}</span>}
+                      {showUnit && <span className={`${caption} block tabular-nums`}>@ {rupiah(unitPrice(line))}</span>}
+                    </div>
+                    <Stepper
+                      className="shrink-0"
+                      label={`${line.name} ${line.detail}`}
+                      value={line.qty}
+                      max={999}
+                      onChange={(n) => setQty(line.key, n)}
+                      onRemove={() => setRemoving(line)}
+                    />
+                  </div>
                 </div>
-                <span key={line.qty} className={`${price} motion-tick`}>{rupiah(lineTotal(line))}</span>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  {opts && <span className={`${caption} block wrap-anywhere`}>{opts}</span>}
-                  {showUnit && <span className={`${caption} block tabular-nums`}>@ {rupiah(unitPrice(line))}</span>}
-                </div>
-                <Stepper
-                  className="shrink-0"
-                  label={`${line.name} ${line.detail}`}
-                  value={line.qty}
-                  max={999}
-                  onChange={(n) => setQty(line.key, n)}
-                  onRemove={() => setRemoving(line)}
-                />
-              </div>
+              </SwipeToDelete>
             </li>
           );
         })}

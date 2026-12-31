@@ -1,6 +1,6 @@
 "use client";
-import { ChevronDownIcon, DeleteIcon, MinusIcon, PlusIcon, StarIcon, Trash2Icon, XIcon } from "lucide-react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { CalendarIcon, ChevronDownIcon, DeleteIcon, MinusIcon, PlusIcon, StarIcon, Trash2Icon, XIcon } from "lucide-react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -386,6 +386,218 @@ export function MoneyInput({ label, value, prefix = "Rp", onChange }: {
         </div>
       </div>
     </Field>
+  );
+}
+
+function formatDateLabel(value: string) {
+  if (!value) return "Pilih tanggal";
+  const parsed = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return parsed.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+}
+
+export function DateInput({
+  id: explicitId,
+  label,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  id?: string;
+  label: string;
+  value: string;
+  min?: string;
+  max?: string;
+  onChange: (value: string) => void;
+}) {
+  const autoId = useId();
+  const id = explicitId ?? autoId;
+
+  return (
+    <Field>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <div className="relative flex min-h-12 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium text-foreground shadow-xs transition-[background-color,border-color,box-shadow] duration-[var(--duration-instant)] ease-[var(--ease-out)] hover:border-foreground/60 has-[input:focus-visible]:border-foreground has-[input:focus-visible]:outline-2 has-[input:focus-visible]:-outline-offset-2 has-[input:focus-visible]:outline-ring">
+        <span className="min-w-0 truncate tabular-nums">{formatDateLabel(value)}</span>
+        <CalendarIcon className="size-4 shrink-0 text-muted-foreground" strokeWidth={2} aria-hidden="true" />
+        <input
+          id={id}
+          type="date"
+          value={value}
+          min={min}
+          max={max}
+          onChange={(e) => e.target.value && onChange(e.target.value)}
+          onClick={(e) => {
+            try {
+              e.currentTarget.showPicker?.();
+            } catch {
+              // Safari and older mobile browsers open the native picker directly on tap.
+            }
+          }}
+          className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0 text-base"
+        />
+      </div>
+    </Field>
+  );
+}
+
+const SWIPE_REVEAL = 80;
+const SWIPE_TRIGGER = 144;
+
+export function SwipeToDelete({
+  label,
+  disabled = false,
+  className = "",
+  onDelete,
+  children,
+}: {
+  label: string;
+  disabled?: boolean;
+  className?: string;
+  onDelete: () => void;
+  children: ReactNode;
+}) {
+  const [revealed, setRevealed] = useState(false);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const state = useRef({
+    active: false,
+    locked: null as null | "x" | "y",
+    startX: 0,
+    startY: 0,
+    startTime: 0,
+    baseX: 0,
+    currentX: 0,
+    swiped: false,
+  });
+
+  function setOffset(x: number, animate: boolean) {
+    const el = trackRef.current;
+    if (!el) return;
+    el.style.transition = animate ? "transform var(--duration-fast) var(--ease-sheet)" : "none";
+    el.style.transform = `translate3d(${x}px, 0, 0)`;
+    state.current.currentX = x;
+  }
+
+  function close() {
+    setRevealed(false);
+    setOffset(0, true);
+  }
+
+  function onPointerDown(e: PointerEvent<HTMLDivElement>) {
+    if (disabled || !e.isPrimary || e.button !== 0) return;
+    if ((e.target as HTMLElement).closest("[data-swipe-action]")) return;
+    state.current = {
+      active: true,
+      locked: null,
+      startX: e.clientX,
+      startY: e.clientY,
+      startTime: Date.now(),
+      baseX: revealed ? -SWIPE_REVEAL : 0,
+      currentX: revealed ? -SWIPE_REVEAL : 0,
+      swiped: false,
+    };
+  }
+
+  function onPointerMove(e: PointerEvent<HTMLDivElement>) {
+    const s = state.current;
+    if (!s.active || !e.isPrimary) return;
+    const dx = e.clientX - s.startX;
+    const dy = e.clientY - s.startY;
+
+    if (!s.locked) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dy) >= Math.abs(dx)) {
+        s.locked = "y";
+        s.active = false;
+        return;
+      }
+      if (s.baseX === 0 && dx > 0) {
+        s.locked = "y";
+        s.active = false;
+        return;
+      }
+      s.locked = "x";
+      s.swiped = true;
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    }
+
+    const raw = s.baseX + dx;
+    let clamped = Math.min(0, raw);
+    if (clamped < -SWIPE_REVEAL) {
+      clamped = -SWIPE_REVEAL + (clamped + SWIPE_REVEAL) * 0.45;
+    }
+    setOffset(clamped, false);
+  }
+
+  function onPointerEnd(e: PointerEvent<HTMLDivElement>) {
+    const s = state.current;
+    if (!s.active) return;
+    s.active = false;
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    if (s.locked !== "x") return;
+
+    const elapsed = Math.max(1, Date.now() - s.startTime);
+    const velocity = (s.currentX - s.baseX) / elapsed;
+
+    if (s.currentX <= -SWIPE_TRIGGER || (velocity < -0.55 && s.currentX < -64)) {
+      setRevealed(false);
+      setOffset(0, true);
+      onDelete();
+    } else if (s.currentX <= -SWIPE_REVEAL * 0.5 || velocity < -0.3) {
+      setRevealed(true);
+      setOffset(-SWIPE_REVEAL, true);
+    } else {
+      setRevealed(false);
+      setOffset(0, true);
+    }
+  }
+
+  return (
+    <div
+      className={`relative overflow-hidden select-none touch-pan-y ${className}`}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerEnd}
+      onPointerCancel={onPointerEnd}
+      onClickCapture={(e) => {
+        if ((e.target as HTMLElement).closest("[data-swipe-action]")) return;
+        if (state.current.swiped) {
+          state.current.swiped = false;
+          e.preventDefault();
+          e.stopPropagation();
+        } else if (revealed) {
+          e.preventDefault();
+          e.stopPropagation();
+          close();
+        }
+      }}
+    >
+      <div className="absolute inset-y-0 right-0 flex w-20 items-stretch bg-destructive">
+        <button
+          type="button"
+          data-swipe-action="true"
+          tabIndex={revealed ? 0 : -1}
+          aria-label={`Hapus ${label}`}
+          onClick={() => {
+            close();
+            onDelete();
+          }}
+          className="flex w-full cursor-pointer flex-col items-center justify-center gap-1 bg-destructive text-xs font-semibold text-destructive-foreground transition-colors duration-[var(--duration-instant)] hover:bg-destructive-hover active:bg-destructive-hover"
+        >
+          <Trash2Icon className="size-4" strokeWidth={2} aria-hidden="true" />
+          <span>Hapus</span>
+        </button>
+      </div>
+      <div
+        ref={trackRef}
+        className="relative bg-background"
+        style={{ backfaceVisibility: "hidden", transform: "translate3d(0, 0, 0)" }}
+      >
+        {children}
+      </div>
+    </div>
   );
 }
 
