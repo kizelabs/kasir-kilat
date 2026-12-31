@@ -1,9 +1,10 @@
 "use client";
-import { useRef, useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { FieldLegend, FieldSet } from "@/components/ui/field";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { lineTotal, rupiah } from "../lib/calc";
+import type { RectLike } from "../lib/client/motion";
 import { lineOf, type Product } from "../lib/menu";
 import type { Line, MenuItem } from "../lib/types";
 import { AppDialog, between, caption, Choices, price, Star, Stepper } from "./common";
@@ -13,7 +14,7 @@ const portionLabel = (detail: string) => detail.replace(/^isi\s+/i, "");
 export default function OptionsDialog({ product, menu, onAdd, onClose }: {
   product: Product;
   menu: MenuItem[];
-  onAdd: (line: Line) => void;
+  onAdd: (line: Line, sourceRect: RectLike) => void;
   onClose: () => void;
 }) {
   const variants = [...new Set(product.rows.map((r) => r.variant))];
@@ -24,7 +25,6 @@ export default function OptionsDialog({ product, menu, onAdd, onClose }: {
   const [extra, setExtra] = useState<Record<string, number>>({});
   const [qty, setQty] = useState(1);
   const [closing, setClosing] = useState(false);
-  const pendingLine = useRef<Line | null>(null);
 
   const portions = product.rows.filter((r) => r.variant === variant);
   const item = portions.length === 1 ? portions[0] : portions.find((r) => r.id === portion);
@@ -43,9 +43,10 @@ export default function OptionsDialog({ product, menu, onAdd, onClose }: {
     setExtra({});
   }
 
-  function submit() {
+  function submit(e: MouseEvent<HTMLButtonElement>) {
     if (!line || closing) return;
-    pendingLine.current = line;
+    const r = e.currentTarget.getBoundingClientRect();
+    onAdd(line, { left: r.left, top: r.top, width: r.width, height: r.height });
     setClosing(true);
   }
 
@@ -68,15 +69,7 @@ export default function OptionsDialog({ product, menu, onAdd, onClose }: {
     <AppDialog
       title={product.name}
       open={!closing}
-      onClose={() => {
-        if (pendingLine.current) {
-          const added = pendingLine.current;
-          pendingLine.current = null;
-          onAdd(added);
-        } else {
-          onClose();
-        }
-      }}
+      onClose={onClose}
       footer={
         <>
           <div className="flex items-center justify-between gap-3">

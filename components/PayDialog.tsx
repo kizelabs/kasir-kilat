@@ -22,6 +22,7 @@ export default function PayDialog({ cart, onPaid, onClose }: {
   const [cash, setCash] = useState(0);
   const [extrasOpen, setExtrasOpen] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [handoff, setHandoff] = useState(false);
   const [error, setError] = useState("");
   const savedSale = useRef<Sale | null>(null);
 
@@ -55,6 +56,7 @@ export default function PayDialog({ cart, onPaid, onClose }: {
       };
       saveSale(sale);
       savedSale.current = sale;
+      setHandoff(true);
       setClosing(true);
     } catch {
       setError("Transaksi gagal disimpan di perangkat. Kosongkan ruang penyimpanan lalu coba lagi.");
@@ -74,6 +76,7 @@ export default function PayDialog({ cart, onPaid, onClose }: {
     <AppDialog
       title="Pembayaran"
       open={!closing}
+      handoffOut={handoff}
       onClose={() => {
         if (savedSale.current) {
           const sale = savedSale.current;

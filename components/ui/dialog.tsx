@@ -12,14 +12,25 @@ function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
 }
 
-function DialogContent({ className, children, ...props }: DialogPrimitive.Popup.Props) {
+function DialogContent({
+  className,
+  children,
+  popupRef,
+  backdropRef,
+  ...props
+}: DialogPrimitive.Popup.Props & {
+  popupRef?: React.Ref<HTMLDivElement>
+  backdropRef?: React.Ref<HTMLDivElement>
+}) {
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Backdrop
+        ref={backdropRef}
         data-slot="dialog-overlay"
         className="fixed inset-0 z-40 bg-foreground/45"
       />
       <DialogPrimitive.Popup
+        ref={popupRef}
         data-slot="dialog-content"
         className={cn(
           "fixed inset-x-3 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-[calc(100%-24px)] max-w-lg flex-col rounded-t-xl border border-border bg-popover text-popover-foreground shadow-lg outline-none tablet:inset-x-0 tablet:top-1/2 tablet:bottom-auto tablet:w-full tablet:rounded-xl",
@@ -27,7 +38,11 @@ function DialogContent({ className, children, ...props }: DialogPrimitive.Popup.
         )}
         {...props}
       >
-        <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong tablet:hidden" aria-hidden="true" />
+        <div
+          data-slot="dialog-handle"
+          className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong tablet:hidden"
+          aria-hidden="true"
+        />
         {children}
       </DialogPrimitive.Popup>
     </DialogPrimitive.Portal>
@@ -44,8 +59,18 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="dialog-body" className={cn("grid min-h-0 gap-3 overflow-y-auto overscroll-contain p-4 tablet:gap-4", className)} {...props} />
+function DialogBody({ className, children, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="dialog-body"
+      className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain p-4", className)}
+      {...props}
+    >
+      <div data-slot="dialog-body-inner" className="grid gap-3 tablet:gap-4">
+        {children}
+      </div>
+    </div>
+  )
 }
 
 function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {

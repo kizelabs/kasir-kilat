@@ -1,4 +1,4 @@
-const CACHE = "kasir-v3";
+const CACHE = "kasir-v4";
 const SHELL = ["/", "/manifest.webmanifest", "/icons.svg", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
 
 self.addEventListener("install", (event) => {

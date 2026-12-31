@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { installTriggerTracking } from "../lib/client/motion";
 import { bluetoothSupported, choosePrinter, printerName } from "../lib/client/printer";
 import * as store from "../lib/client/store";
 import type { Line, MenuItem, Role } from "../lib/types";
@@ -69,6 +70,7 @@ export default function App() {
   }, [expired]);
 
   useEffect(() => {
+    installTriggerTracking();
     setRoleState(store.getRole());
     setMenuState(store.getMenu());
     setPending(store.pendingCount());
@@ -91,7 +93,7 @@ export default function App() {
         await navigator.serviceWorker.ready;
         await document.fonts.ready;
         // Files loaded before the worker took control are cached here, so the first visit works offline.
-        const cache = await caches.open("kasir-v3");
+        const cache = await caches.open("kasir-v4");
         const files = performance.getEntriesByType("resource").map((e) => e.name).filter((u) => u.includes("/_next/static/"));
         await Promise.allSettled(["/icons.svg", ...files].map((file) => cache.add(file)));
       });

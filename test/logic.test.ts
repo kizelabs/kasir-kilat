@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
 import { cashSuggestions, discountOf, lineTotal } from "../lib/calc.ts";
+import { computeFlyArcPoints, springSamples } from "../lib/client/motion.ts";
 import { filterHistorySales, isWithinCashierRange, totalPortions } from "../lib/history.ts";
 import { lineOf, productsOf } from "../lib/menu.ts";
 import { escpos, kitchenLines, receiptLines, WIDTH } from "../lib/receipt.ts";
@@ -198,4 +199,20 @@ test("every icon name in Icon.tsx exists in public/icons.svg", () => {
   for (const name of names) {
     assert.ok(sprite.includes(`id="${name}"`), `missing symbol id="${name}" in public/icons.svg`);
   }
+});
+
+test("spring samples start at 0, overshoot slightly, and settle at 1", () => {
+  const samples = springSamples({ stiffness: 320, damping: 22, mass: 1, steps: 36 });
+  assert.equal(samples[0], 0);
+  assert.equal(samples[samples.length - 1], 1);
+  assert.ok(Math.max(...samples) > 1, "expected slight spring overshoot");
+});
+
+test("fly-to-cart arc lifts above the straight line and ends on target", () => {
+  const points = computeFlyArcPoints({ x: 100, y: 400 }, { x: 40, y: 760 }, 20);
+  assert.equal(points[0].x, 100);
+  assert.equal(points[0].y, 400);
+  assert.equal(points[points.length - 1].x, 40);
+  assert.equal(points[points.length - 1].y, 760);
+  assert.ok(points.some((p) => p.y < 400), "expected parabolic lift above start point");
 });

@@ -10,6 +10,8 @@ export type IconName =
   | "delete"
   | "download"
   | "history"
+  | "layout-grid"
+  | "list"
   | "log-out"
   | "minus"
   | "plus"

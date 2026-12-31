@@ -3,6 +3,8 @@ import { Icon } from "./Icon";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import { lineTotal, optionText, rupiah, shortPrice, subtotalOf, unitPrice } from "../lib/calc";
+import { flyToCart, type RectLike } from "../lib/client/motion";
+import { getMenuView, setMenuView, type MenuView } from "../lib/client/store";
 import { lineOf, productsOf, type Product } from "../lib/menu";
 import type { Line, MenuItem, Sale } from "../lib/types";
 import { AppDialog, caption, CategoryHeading, ConfirmDialog, empty, grandTotal, muted, price, rowText, Star, Stepper, SwipeToDelete } from "./common";
@@ -29,9 +31,11 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
   const [choosing, setChoosing] = useState<Product | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [cartClosing, setCartClosing] = useState(false);
+  const [cartHandoff, setCartHandoff] = useState(false);
   const [paying, setPaying] = useState(false);
   const [done, setDone] = useState<Sale | null>(null);
   const [activeCat, setActiveCat] = useState<string>("");
+  const [view, setView] = useState<MenuView>(() => getMenuView());
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const openPayAfterCartClose = useRef(false);
@@ -68,7 +72,7 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
     );
     for (const h of headings) observer.observe(h.el);
     return () => observer.disconnect();
-  }, [categories.join("|")]);
+  }, [categories.join("|"), view]);
 
   useEffect(() => () => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -80,25 +84,35 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
     toastTimer.current = setTimeout(() => setToast(null), 1500);
   }
 
-  function addToCart(line: Line) {
+  function addToCart(line: Line, sourceRect?: RectLike | null) {
     setCart((c) => addLine(c, line));
     notifyAdded(line);
+    if (sourceRect !== undefined) {
+      flyToCart(sourceRect, `+${line.qty}`);
+    }
   }
 
-  function pick(product: Product) {
+  function pick(product: Product, sourceRect: RectLike) {
     const [first, ...others] = product.rows;
     if (others.length || first.hasOptions) return setChoosing(product);
-    addToCart(lineOf(first));
+    addToCart(lineOf(first), sourceRect);
   }
 
   function payFromCartSheet() {
     openPayAfterCartClose.current = true;
+    setCartHandoff(true);
     setCartClosing(true);
   }
 
   function openCartSheet() {
+    setCartHandoff(false);
     setCartClosing(false);
     setCartOpen(true);
+  }
+
+  function changeView(next: MenuView) {
+    setView(next);
+    setMenuView(next);
   }
 
   return (
@@ -111,43 +125,106 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
           </div>
         )}
 
-        {categories.length > 1 && (
-          <nav
-            aria-label="Kategori menu"
-            className="sticky top-[var(--atas,48px)] z-10 -mx-4 flex gap-2 overflow-x-auto border-b border-border bg-surface-subheader px-4 py-2 tablet:-mx-6 tablet:px-6"
-          >
-            {categories.map((category) => {
-              const active = category === currentCat;
-              return (
-                <a
-                  key={category}
-                  href={`#${catId(category)}`}
-                  onClick={() => setActiveCat(category)}
-                  aria-current={active ? "true" : undefined}
-                  className={`inline-flex min-h-8 shrink-0 items-center rounded-md border px-3 py-1 text-sm font-medium transition-[background-color,border-color,color,scale,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] active:scale-[0.96] ${
-                    active
-                      ? "border-foreground bg-foreground text-background shadow-xs"
-                      : "border-border bg-background text-foreground-secondary hover:border-foreground/40 hover:bg-surface-subtle hover:text-foreground"
-                  }`}
-                >
-                  {category}
-                </a>
-              );
-            })}
-          </nav>
+        {products.length > 0 && (
+          <div className="sticky top-[var(--atas,48px)] z-10 -mx-4 flex items-center gap-2 border-b border-border bg-surface-subheader px-4 py-2 tablet:-mx-6 tablet:px-6">
+            {categories.length > 1 ? (
+              <nav aria-label="Kategori menu" className="flex min-w-0 flex-1 gap-2 overflow-x-auto">
+                {categories.map((category) => {
+                  const active = category === currentCat;
+                  return (
+                    <a
+                      key={category}
+                      href={`#${catId(category)}`}
+                      onClick={() => setActiveCat(category)}
+                      aria-current={active ? "true" : undefined}
+                      className={`inline-flex min-h-8 shrink-0 items-center rounded-md border px-3 py-1 text-sm font-medium transition-[background-color,border-color,color,scale,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] active:scale-[0.96] ${
+                        active
+                          ? "border-foreground bg-foreground text-background shadow-xs"
+                          : "border-border bg-background text-foreground-secondary hover:border-foreground/40 hover:bg-surface-subtle hover:text-foreground"
+                      }`}
+                    >
+                      {category}
+                    </a>
+                  );
+                })}
+              </nav>
+            ) : (
+              <span className="flex-1" />
+            )}
+            <div
+              role="group"
+              aria-label="Tampilan menu"
+              className="inline-flex shrink-0 items-center divide-x divide-border overflow-hidden rounded-md border border-border-strong bg-background shadow-xs"
+            >
+              <button
+                type="button"
+                aria-label="Tampilan daftar"
+                aria-pressed={view === "list"}
+                title="Tampilan daftar"
+                onClick={() => changeView("list")}
+                className={`relative inline-flex h-8 w-9 cursor-pointer items-center justify-center transition-[background-color,color,scale] duration-[var(--duration-instant)] ease-[var(--ease-out)] after:absolute after:-inset-y-2 after:inset-x-0 active:scale-[0.95] ${
+                  view === "list"
+                    ? "bg-foreground text-background"
+                    : "bg-background text-foreground-secondary hover:bg-surface-subtle hover:text-foreground"
+                }`}
+              >
+                <Icon name="list" className="size-4" />
+              </button>
+              <button
+                type="button"
+                aria-label="Tampilan grid"
+                aria-pressed={view === "grid"}
+                title="Tampilan grid"
+                onClick={() => changeView("grid")}
+                className={`relative inline-flex h-8 w-9 cursor-pointer items-center justify-center transition-[background-color,color,scale] duration-[var(--duration-instant)] ease-[var(--ease-out)] after:absolute after:-inset-y-2 after:inset-x-0 active:scale-[0.95] ${
+                  view === "grid"
+                    ? "bg-foreground text-background"
+                    : "bg-background text-foreground-secondary hover:bg-surface-subtle hover:text-foreground"
+                }`}
+              >
+                <Icon name="layout-grid" className="size-4" />
+              </button>
+            </div>
+          </div>
         )}
 
-        {categories.map((category) => (
-          <section key={category}>
-            <CategoryHeading id={catId(category)}>{category}</CategoryHeading>
-            {products
-              .filter((p) => p.category === category)
-              .map((product) => {
-                const inCart = product.rows.reduce((sum, r) => sum + (qtyByItemId.get(r.id) ?? 0), 0);
-                return <ProductRow key={product.key} product={product} inCart={inCart} onPick={() => pick(product)} />;
-              })}
-          </section>
-        ))}
+        <div key={view} className="motion-enter">
+          {categories.map((category) => {
+            const items = products.filter((p) => p.category === category);
+            return (
+              <section key={category}>
+                <CategoryHeading id={catId(category)}>{category}</CategoryHeading>
+                {view === "grid" ? (
+                  <div className="grid grid-cols-2 gap-3 pt-3 lg:grid-cols-3">
+                    {items.map((product) => {
+                      const inCart = product.rows.reduce((sum, r) => sum + (qtyByItemId.get(r.id) ?? 0), 0);
+                      return (
+                        <ProductCard
+                          key={product.key}
+                          product={product}
+                          inCart={inCart}
+                          onPick={(rect) => pick(product, rect)}
+                        />
+                      );
+                    })}
+                  </div>
+                ) : (
+                  items.map((product) => {
+                    const inCart = product.rows.reduce((sum, r) => sum + (qtyByItemId.get(r.id) ?? 0), 0);
+                    return (
+                      <ProductRow
+                        key={product.key}
+                        product={product}
+                        inCart={inCart}
+                        onPick={(rect) => pick(product, rect)}
+                      />
+                    );
+                  })
+                )}
+              </section>
+            );
+          })}
+        </div>
       </div>
 
       <aside
@@ -155,7 +232,7 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
         aria-label="Pesanan"
       >
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div data-cart-target="tablet" className="inline-flex items-center gap-2">
             <h2 className="text-lg leading-snug font-semibold tracking-[-0.01em]">Pesanan</h2>
             {count > 0 && (
               <span
@@ -189,6 +266,7 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
       >
         <div className="flex items-center gap-2">
           <Button
+            data-cart-target="mobile"
             variant="outline"
             tabIndex={count > 0 ? 0 : -1}
             aria-label={`Lihat pesanan (${count})`}
@@ -217,9 +295,11 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
         <AppDialog
           title={`Pesanan (${count})`}
           open={!cartClosing}
+          handoffOut={cartHandoff}
           onClose={() => {
             setCartOpen(false);
             setCartClosing(false);
+            setCartHandoff(false);
             if (openPayAfterCartClose.current) {
               openPayAfterCartClose.current = false;
               setPaying(true);
@@ -234,9 +314,8 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
           product={choosing}
           menu={menu}
           onClose={() => setChoosing(null)}
-          onAdd={(line) => {
-            addToCart(line);
-            setChoosing(null);
+          onAdd={(line, sourceRect) => {
+            addToCart(line, sourceRect);
           }}
         />
       )}
@@ -257,7 +336,7 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
   );
 }
 
-function ProductRow({ product, inCart, onPick }: { product: Product; inCart: number; onPick: () => void }) {
+function ProductRow({ product, inCart, onPick }: { product: Product; inCart: number; onPick: (rect: RectLike) => void }) {
   const { rows } = product;
   const variants = [...new Set(rows.map((r) => r.variant).filter(Boolean))];
   const lowest = Math.min(...rows.map((r) => r.price));
@@ -266,7 +345,14 @@ function ProductRow({ product, inCart, onPick }: { product: Product; inCart: num
   const hasDialog = rows.length > 1 || rows[0]?.hasOptions;
 
   return (
-    <Button variant="row" size="row" onClick={onPick}>
+    <Button
+      variant="row"
+      size="row"
+      onClick={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        onPick({ left: r.left, top: r.top, width: r.width, height: r.height });
+      }}
+    >
       <span className={rowText}>
         <span className="inline-flex flex-wrap items-center gap-1">
           <strong className="font-semibold text-foreground">{product.name}</strong>
@@ -288,6 +374,58 @@ function ProductRow({ product, inCart, onPick }: { product: Product; inCart: num
         {hasDialog && <Icon name="chevron-right" className="size-4 text-muted-foreground" />}
       </span>
     </Button>
+  );
+}
+
+function ProductCard({ product, inCart, onPick }: { product: Product; inCart: number; onPick: (rect: RectLike) => void }) {
+  const { rows } = product;
+  const variants = [...new Set(rows.map((r) => r.variant).filter(Boolean))];
+  const lowest = Math.min(...rows.map((r) => r.price));
+  const onePrice = rows.every((r) => r.price === lowest);
+  const subtitle = variants.length ? variants.join(", ") : rows.map((r) => r.detail).filter(Boolean).join(", ");
+  const hasDialog = rows.length > 1 || rows[0]?.hasOptions;
+
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        onPick({ left: r.left, top: r.top, width: r.width, height: r.height });
+      }}
+      className={`flex min-h-28 cursor-pointer flex-col justify-between gap-2 rounded-lg border p-3 text-left select-none transition-[background-color,border-color,box-shadow,scale,transform] duration-[var(--duration-instant)] ease-[var(--ease-out)] active:scale-[0.97] ${
+        inCart > 0
+          ? "border-primary-border bg-primary-soft/50 shadow-xs hover:bg-primary-soft/80"
+          : "border-border bg-background shadow-xs hover:border-foreground/40 hover:bg-surface-subtle"
+      }`}
+    >
+      <div className="flex flex-col gap-1">
+        <div className="flex items-start justify-between gap-2">
+          <span className="min-w-0 flex-1 text-sm leading-snug font-semibold wrap-anywhere text-foreground">
+            {product.name}
+            {rows.some((r) => r.star) && <Star />}
+          </span>
+          {inCart > 0 && (
+            <span
+              key={inCart}
+              className="motion-pop inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-primary px-2 text-xs font-bold text-primary-foreground tabular-nums"
+              aria-label={`${inCart} di pesanan`}
+            >
+              {inCart}
+            </span>
+          )}
+        </div>
+        {subtitle && (
+          <span className="line-clamp-2 text-xs leading-snug wrap-anywhere text-muted-foreground">
+            {subtitle}
+          </span>
+        )}
+      </div>
+
+      <div className="flex items-center justify-between gap-1 border-t border-border/70 pt-2">
+        <span className={price}>{onePrice ? shortPrice(lowest) : `mulai ${shortPrice(lowest)}`}</span>
+        {hasDialog && <Icon name="chevron-right" className="size-4 shrink-0 text-muted-foreground" />}
+      </div>
+    </button>
   );
 }
 

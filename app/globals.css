@@ -203,111 +203,31 @@ input[type="date"]::-webkit-date-and-time-value {
 
 /* ── Component Enter/Exit Motion (Dialog, Bottom Sheet, Alert, Tabs, Checkbox) ── */
 
+/* Dialog & bottom sheet resting geometry (enter/exit/resize driven by WAAPI in lib/client/motion.ts) */
 [data-slot="dialog-overlay"],
 [data-slot="alert-dialog-overlay"] {
   opacity: 1;
-  transition: opacity var(--duration-normal) var(--ease-out);
   will-change: opacity;
-
-  @starting-style {
-    opacity: 0;
-  }
 }
 
-[data-slot="dialog-overlay"][data-starting-style],
-[data-slot="dialog-overlay"][data-ending-style],
-[data-slot="alert-dialog-overlay"][data-starting-style],
-[data-slot="alert-dialog-overlay"][data-ending-style] {
-  opacity: 0;
-}
-
-[data-slot="dialog-overlay"][data-ending-style],
-[data-slot="alert-dialog-overlay"][data-ending-style] {
-  transition-duration: var(--duration-fast);
-  transition-timing-function: var(--ease-in-out);
-}
-
-/* Mobile bottom sheet: silky GPU slide from bottom edge */
 [data-slot="dialog-content"] {
   opacity: 1;
   transform: translate3d(0, 0, 0);
   backface-visibility: hidden;
-  contain: layout style;
-  transition:
-    transform var(--duration-sheet) var(--ease-sheet),
-    opacity var(--duration-fast) var(--ease-out);
-  will-change: transform, opacity;
-
-  @starting-style {
-    opacity: 0.4;
-    transform: translate3d(0, 100%, 0);
-  }
+  will-change: transform, opacity, clip-path;
 }
 
-[data-slot="dialog-content"][data-starting-style],
-[data-slot="dialog-content"][data-ending-style] {
-  opacity: 0.4;
-  transform: translate3d(0, 100%, 0);
-}
-
-[data-slot="dialog-content"][data-ending-style] {
-  opacity: 0;
-  transition-duration: var(--duration-sheet-exit);
-  transition-timing-function: var(--ease-sheet);
-}
-
-/* Tablet/desktop centered modal: silky scale + lift */
 @media (min-width: 48rem) {
   [data-slot="dialog-content"] {
-    transform: translate3d(0, -50%, 0) scale(1);
-    transition:
-      transform var(--duration-normal) var(--ease-out),
-      opacity var(--duration-fast) var(--ease-out);
-
-    @starting-style {
-      opacity: 0;
-      transform: translate3d(0, calc(-50% + 16px), 0) scale(0.96);
-    }
-  }
-
-  [data-slot="dialog-content"][data-starting-style],
-  [data-slot="dialog-content"][data-ending-style] {
-    opacity: 0;
-    transform: translate3d(0, calc(-50% + 16px), 0) scale(0.96);
-  }
-
-  [data-slot="dialog-content"][data-ending-style] {
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-in-out);
+    transform: translate3d(0, -50%, 0);
   }
 }
 
-/* AlertDialog centered modal */
 [data-slot="alert-dialog-content"] {
   opacity: 1;
-  transform: translate3d(-50%, -50%, 0) scale(1);
+  transform: translate3d(-50%, -50%, 0);
   backface-visibility: hidden;
-  contain: layout style;
-  transition:
-    transform var(--duration-normal) var(--ease-out),
-    opacity var(--duration-fast) var(--ease-out);
-  will-change: transform, opacity;
-
-  @starting-style {
-    opacity: 0;
-    transform: translate3d(-50%, calc(-50% + 12px), 0) scale(0.95);
-  }
-}
-
-[data-slot="alert-dialog-content"][data-starting-style],
-[data-slot="alert-dialog-content"][data-ending-style] {
-  opacity: 0;
-  transform: translate3d(-50%, calc(-50% + 12px), 0) scale(0.95);
-}
-
-[data-slot="alert-dialog-content"][data-ending-style] {
-  transition-duration: var(--duration-fast);
-  transition-timing-function: var(--ease-in-out);
+  will-change: transform, opacity, clip-path;
 }
 
 /* Sliding Tabs indicator — compositor-only transform (zero layout thrash on mobile GPUs) */
@@ -462,7 +382,7 @@ input[type="date"]::-webkit-date-and-time-value {
   grid-template-rows: 0fr;
   opacity: 0;
   transition:
-    grid-template-rows var(--duration-normal) var(--ease-out),
+    grid-template-rows 360ms var(--ease-spring),
     opacity var(--duration-fast) var(--ease-out);
 }
 
@@ -474,7 +394,7 @@ input[type="date"]::-webkit-date-and-time-value {
 .motion-collapsible > div {
   overflow: hidden;
   transform: translate3d(0, -6px, 0);
-  transition: transform var(--duration-normal) var(--ease-out);
+  transition: transform 360ms var(--ease-spring);
 }
 
 .motion-collapsible[data-open="true"] > div {

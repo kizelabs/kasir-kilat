@@ -1,12 +1,27 @@
 "use client";
-import { Icon } from "./Icon";
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  animateGenieClose,
+  animateGenieOpen,
+  animateHandoffIn,
+  animateHandoffOut,
+  animateHeightSpring,
+  animateSheetCloseSpring,
+  animateSheetOpenSpring,
+  captureTriggerOrigin,
+  consumeDialogHandoff,
+  isDesktopModalViewport,
+  markDialogHandoff,
+  prefersReducedMotion,
+  type RectLike,
+} from "../lib/client/motion";
+import { Icon } from "./Icon";
 
 export const stack = "flex flex-col gap-4";
 export const wrap = "flex flex-wrap gap-2";
@@ -41,9 +56,31 @@ export function Star() {
   );
 }
 
+function measureDialogNaturalHeight(popup: HTMLElement) {
+  const body = popup.querySelector<HTMLElement>('[data-slot="dialog-body"]');
+  const bodyInner = popup.querySelector<HTMLElement>('[data-slot="dialog-body-inner"]');
+  if (!body || !bodyInner) return Math.round(popup.getBoundingClientRect().height);
+
+  const popupStyle = getComputedStyle(popup);
+  const borderY = parseFloat(popupStyle.borderTopWidth) + parseFloat(popupStyle.borderBottomWidth);
+  let chrome = borderY;
+  for (const child of Array.from(popup.children)) {
+    if (child === body) continue;
+    const el = child as HTMLElement;
+    const cs = getComputedStyle(el);
+    if (cs.display === "none") continue;
+    chrome += el.offsetHeight + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom);
+  }
+  const bodyStyle = getComputedStyle(body);
+  const bodyPadY = parseFloat(bodyStyle.paddingTop) + parseFloat(bodyStyle.paddingBottom);
+  const maxHeight = Math.floor(window.innerHeight * 0.92);
+  return Math.min(maxHeight, Math.round(chrome + bodyInner.offsetHeight + bodyPadY));
+}
+
 export function AppDialog({
   title,
   open: controlledOpen,
+  handoffOut = false,
   onBeforeClose,
   onClose,
   footer,
@@ -51,46 +88,172 @@ export function AppDialog({
 }: {
   title: string;
   open?: boolean;
+  handoffOut?: boolean;
   onBeforeClose?: () => boolean;
   onClose: () => void;
   footer?: ReactNode;
   children: ReactNode;
 }) {
-  const [mounted, setMounted] = useState(false);
-  const [internalOpen, setInternalOpen] = useState(true);
-  const mountedRef = useRef(false);
+  const [popupEl, setPopupEl] = useState<HTMLDivElement | null>(null);
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const originRef = useRef<RectLike | null>(null);
+  const handoffInRef = useRef<RectLike | null>(null);
+  const initializedRef = useRef(false);
+  const enteredRef = useRef(false);
+  const exitingRef = useRef(false);
   const closedRef = useRef(false);
+  const heightAnimRef = useRef<Animation | null>(null);
+  const lastHeightRef = useRef(0);
+  const handoffOutRef = useRef(handoffOut);
+  const onCloseRef = useRef(onClose);
+  handoffOutRef.current = handoffOut;
+  onCloseRef.current = onClose;
 
-  useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      mountedRef.current = true;
-      setMounted(true);
-    });
-    return () => cancelAnimationFrame(id);
-  }, []);
+  if (!initializedRef.current) {
+    initializedRef.current = true;
+    handoffInRef.current = consumeDialogHandoff();
+    originRef.current = captureTriggerOrigin();
+  }
 
-  const isOpen = mounted && (controlledOpen === undefined ? internalOpen : controlledOpen && internalOpen);
-
-  function finishClose() {
+  const finishClose = useCallback(() => {
     if (closedRef.current) return;
     closedRef.current = true;
-    onClose();
-  }
+    onCloseRef.current();
+  }, []);
+
+  const startExit = useCallback(() => {
+    if (exitingRef.current) return;
+    exitingRef.current = true;
+    heightAnimRef.current?.cancel();
+    heightAnimRef.current = null;
+
+    const popup = popupEl;
+    const backdrop = backdropRef.current;
+    if (!popup) {
+      finishClose();
+      return;
+    }
+
+    popup.style.pointerEvents = "none";
+    const isDesktop = isDesktopModalViewport();
+    const baseTranslate = isDesktop ? "translate3d(0, -50%, 0)" : "";
+
+    let anim: Animation | null = null;
+    if (handoffOutRef.current) {
+      const rect = popup.getBoundingClientRect();
+      markDialogHandoff({ left: rect.left, top: rect.top, width: rect.width, height: rect.height });
+      anim = animateHandoffOut(popup, baseTranslate);
+    } else {
+      if (backdrop && typeof backdrop.animate === "function") {
+        backdrop.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: prefersReducedMotion() ? 100 : 260,
+          easing: "ease-out",
+          fill: "forwards",
+        });
+      }
+      anim = isDesktop
+        ? animateGenieClose(popup, originRef.current, baseTranslate)
+        : animateSheetCloseSpring(popup);
+    }
+
+    if (!anim) {
+      finishClose();
+      return;
+    }
+
+    const fallback = setTimeout(finishClose, 480);
+    const done = () => {
+      clearTimeout(fallback);
+      finishClose();
+    };
+    anim.addEventListener("finish", done, { once: true });
+    anim.addEventListener("cancel", done, { once: true });
+  }, [popupEl, finishClose]);
+
+  useLayoutEffect(() => {
+    if (!popupEl) return;
+    const backdrop = backdropRef.current;
+    const isDesktop = isDesktopModalViewport();
+    const baseTranslate = isDesktop ? "translate3d(0, -50%, 0)" : "";
+    const naturalHeight = measureDialogNaturalHeight(popupEl);
+    lastHeightRef.current = naturalHeight;
+
+    let anim: Animation | null = null;
+    if (handoffInRef.current) {
+      anim = animateHandoffIn(popupEl, baseTranslate, handoffInRef.current.height, naturalHeight);
+    } else {
+      if (backdrop && typeof backdrop.animate === "function") {
+        backdrop.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: prefersReducedMotion() ? 100 : 240,
+          easing: "ease-out",
+          fill: "backwards",
+        });
+      }
+      anim = isDesktop
+        ? animateGenieOpen(popupEl, originRef.current, baseTranslate)
+        : animateSheetOpenSpring(popupEl);
+    }
+
+    const markEntered = () => {
+      enteredRef.current = true;
+      lastHeightRef.current = measureDialogNaturalHeight(popupEl);
+    };
+
+    if (!anim) {
+      markEntered();
+      return;
+    }
+
+    const fallback = setTimeout(markEntered, 520);
+    const onDone = () => {
+      clearTimeout(fallback);
+      markEntered();
+    };
+    anim.addEventListener("finish", onDone, { once: true });
+    anim.addEventListener("cancel", onDone, { once: true });
+    return () => clearTimeout(fallback);
+  }, [popupEl]);
+
+  useEffect(() => {
+    if (!popupEl || typeof ResizeObserver === "undefined") return;
+    const bodyInner = popupEl.querySelector<HTMLElement>('[data-slot="dialog-body-inner"]');
+    const footerEl = popupEl.querySelector<HTMLElement>('[data-slot="dialog-footer"]');
+    if (!bodyInner) return;
+
+    const observer = new ResizeObserver(() => {
+      if (!enteredRef.current || exitingRef.current) return;
+      const nextHeight = measureDialogNaturalHeight(popupEl);
+      if (Math.abs(nextHeight - lastHeightRef.current) < 3) return;
+      const currentHeight = Math.round(popupEl.getBoundingClientRect().height);
+      lastHeightRef.current = nextHeight;
+      heightAnimRef.current?.cancel();
+      heightAnimRef.current = animateHeightSpring(popupEl, currentHeight, nextHeight);
+    });
+
+    observer.observe(bodyInner);
+    if (footerEl) observer.observe(footerEl);
+    return () => {
+      observer.disconnect();
+      heightAnimRef.current?.cancel();
+      heightAnimRef.current = null;
+    };
+  }, [popupEl]);
+
+  useEffect(() => {
+    if (controlledOpen === false) startExit();
+  }, [controlledOpen, startExit]);
 
   return (
     <Dialog
-      open={isOpen}
+      open
       onOpenChange={(next) => {
         if (!next) {
           if (onBeforeClose && !onBeforeClose()) return;
-          setInternalOpen(false);
+          startExit();
         }
       }}
-      onOpenChangeComplete={(openNow) => {
-        if (!openNow && mountedRef.current) finishClose();
-      }}
     >
-      <DialogContent>
+      <DialogContent popupRef={setPopupEl} backdropRef={backdropRef}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogClose render={<Button variant="ghost" size="icon-sm" aria-label="Tutup" />}>
@@ -114,35 +277,83 @@ export function ConfirmDialog({ title, description, confirmLabel, disabled, onCo
   onClose: () => void;
   children?: ReactNode;
 }) {
-  const [mounted, setMounted] = useState(false);
-  const [open, setOpen] = useState(true);
-  const mountedRef = useRef(false);
+  const [popupEl, setPopupEl] = useState<HTMLDivElement | null>(null);
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const originRef = useRef<RectLike | null>(null);
+  const initializedRef = useRef(false);
+  const exitingRef = useRef(false);
   const confirmedRef = useRef(false);
   const finishedRef = useRef(false);
+  const onConfirmRef = useRef(onConfirm);
+  const onCloseRef = useRef(onClose);
+  onConfirmRef.current = onConfirm;
+  onCloseRef.current = onClose;
 
-  useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      mountedRef.current = true;
-      setMounted(true);
-    });
-    return () => cancelAnimationFrame(id);
+  if (!initializedRef.current) {
+    initializedRef.current = true;
+    originRef.current = captureTriggerOrigin();
+  }
+
+  const finishClose = useCallback(() => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    if (confirmedRef.current) onConfirmRef.current();
+    onCloseRef.current();
   }, []);
+
+  const startExit = useCallback(() => {
+    if (exitingRef.current) return;
+    exitingRef.current = true;
+    const popup = popupEl;
+    const backdrop = backdropRef.current;
+    if (!popup) {
+      finishClose();
+      return;
+    }
+
+    popup.style.pointerEvents = "none";
+    if (backdrop && typeof backdrop.animate === "function") {
+      backdrop.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: prefersReducedMotion() ? 100 : 240,
+        easing: "ease-out",
+        fill: "forwards",
+      });
+    }
+    const anim = animateGenieClose(popup, originRef.current, "translate3d(-50%, -50%, 0)");
+    if (!anim) {
+      finishClose();
+      return;
+    }
+    const fallback = setTimeout(finishClose, 440);
+    const done = () => {
+      clearTimeout(fallback);
+      finishClose();
+    };
+    anim.addEventListener("finish", done, { once: true });
+    anim.addEventListener("cancel", done, { once: true });
+  }, [popupEl, finishClose]);
+
+  useLayoutEffect(() => {
+    if (!popupEl) return;
+    const backdrop = backdropRef.current;
+    if (backdrop && typeof backdrop.animate === "function") {
+      backdrop.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: prefersReducedMotion() ? 100 : 220,
+        easing: "ease-out",
+        fill: "backwards",
+      });
+    }
+    animateGenieOpen(popupEl, originRef.current, "translate3d(-50%, -50%, 0)");
+  }, [popupEl]);
 
   return (
     <AlertDialog
-      open={mounted && open}
+      open
       onOpenChange={(next) => {
-        if (!next) setOpen(false);
-      }}
-      onOpenChangeComplete={(openNow) => {
-        if (!openNow && mountedRef.current && !finishedRef.current) {
-          finishedRef.current = true;
-          if (confirmedRef.current) onConfirm();
-          onClose();
-        }
+        if (!next) startExit();
       }}
     >
-      <AlertDialogContent>
+      <AlertDialogContent popupRef={setPopupEl} backdropRef={backdropRef}>
         <AlertDialogTitle>{title}</AlertDialogTitle>
         <AlertDialogDescription>{description}</AlertDialogDescription>
         {children}
@@ -153,7 +364,7 @@ export function ConfirmDialog({ title, description, confirmLabel, disabled, onCo
             disabled={disabled}
             onClick={() => {
               confirmedRef.current = true;
-              setOpen(false);
+              startExit();
             }}
           >
             {confirmLabel}

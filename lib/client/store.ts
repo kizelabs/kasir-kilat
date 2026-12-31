@@ -8,8 +8,11 @@ const KEYS = {
   device: "kasir.device",
   counter: "kasir.counter",
   printed: "kasir.printed",
+  menuView: "kasir.menuView",
 };
 const KEEP_DAYS = 14;
+
+export type MenuView = "list" | "grid";
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -26,6 +29,8 @@ export const getRole = () => read<Role | null>(KEYS.role, null);
 export const setRole = (role: Role | null) => write(KEYS.role, role);
 export const getMenu = () => read<MenuItem[]>(KEYS.menu, []);
 export const setMenu = (items: MenuItem[]) => write(KEYS.menu, items);
+export const getMenuView = (): MenuView => (read<string>(KEYS.menuView, "list") === "grid" ? "grid" : "list");
+export const setMenuView = (view: MenuView) => write(KEYS.menuView, view);
 export const getSales = () => read<LocalSale[]>(KEYS.sales, []);
 export const pendingCount = () => getSales().filter((s) => s.pending).length;
 export const getPrinted = () => read<Record<string, PrintStatus>>(KEYS.printed, {});
