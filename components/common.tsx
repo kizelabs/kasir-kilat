@@ -81,6 +81,7 @@ export function AppDialog({
   title,
   open: controlledOpen,
   handoffOut = false,
+  originMotion = "auto",
   onBeforeClose,
   onClose,
   footer,
@@ -89,6 +90,7 @@ export function AppDialog({
   title: string;
   open?: boolean;
   handoffOut?: boolean;
+  originMotion?: "auto" | "genie";
   onBeforeClose?: () => boolean;
   onClose: () => void;
   footer?: ReactNode;
@@ -105,8 +107,10 @@ export function AppDialog({
   const heightAnimRef = useRef<Animation | null>(null);
   const lastHeightRef = useRef(0);
   const handoffOutRef = useRef(handoffOut);
+  const originMotionRef = useRef(originMotion);
   const onCloseRef = useRef(onClose);
   handoffOutRef.current = handoffOut;
+  originMotionRef.current = originMotion;
   onCloseRef.current = onClose;
 
   if (!initializedRef.current) {
@@ -151,7 +155,7 @@ export function AppDialog({
           fill: "forwards",
         });
       }
-      anim = isDesktop
+      anim = isDesktop || originMotionRef.current === "genie"
         ? animateGenieClose(popup, originRef.current, baseTranslate)
         : animateSheetCloseSpring(popup);
     }
@@ -189,7 +193,7 @@ export function AppDialog({
           fill: "backwards",
         });
       }
-      anim = isDesktop
+      anim = isDesktop || originMotionRef.current === "genie"
         ? animateGenieOpen(popupEl, originRef.current, baseTranslate)
         : animateSheetOpenSpring(popupEl);
     }

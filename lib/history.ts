@@ -1,7 +1,8 @@
 import { optionText } from "./calc.ts";
-import type { Sale } from "./types.ts";
+import type { Line, Sale } from "./types.ts";
 
 export const CASHIER_HISTORY_DAYS = 14;
+export const DUPLICATE_WINDOW_MS = 2 * 60_000;
 const DAY_MS = 86_400_000;
 
 export interface PrintStatus {
@@ -70,4 +71,41 @@ export function filterHistorySales(
 
 export function totalPortions(sale: Sale): number {
   return sale.lines.reduce((sum, line) => sum + line.qty, 0);
+}
+
+function cartSignature(lines: Line[]): string {
+  return [...lines]
+    .map((l) => `${l.key}:${l.qty}`)
+    .sort()
+    .join("||");
+}
+
+/**
+ * Finds the most recent non-voided sale created within DUPLICATE_WINDOW_MS
+ * that has the exact same items, quantities, and total as the current cart.
+ */
+export function findRecentDuplicate(
+  sales: Sale[],
+  lines: Line[],
+  total: number,
+  nowMs = Date.now(),
+): Sale | null {
+  if (!lines.length) return null;
+  const sig = cartSignature(lines);
+  let best: Sale | null = null;
+  let bestTime = -Infinity;
+
+  for (const sale of sales) {
+    if (sale.voidedAt || sale.total !== total) continue;
+    const createdMs = Date.parse(sale.createdAt);
+    if (Number.isNaN(createdMs)) continue;
+    const age = nowMs - createdMs;
+    if (age < 0 || age > DUPLICATE_WINDOW_MS) continue;
+    if (cartSignature(sale.lines) !== sig) continue;
+    if (createdMs > bestTime) {
+      best = sale;
+      bestTime = createdMs;
+    }
+  }
+  return best;
 }

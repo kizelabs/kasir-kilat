@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { cashSuggestions, discountOf, rupiah, subtotalOf } from "../lib/calc";
-import { nextNumber, saveSale } from "../lib/client/store";
+import { getSales, nextNumber, saveSale } from "../lib/client/store";
+import { findRecentDuplicate } from "../lib/history";
 import type { Line, Sale } from "../lib/types";
-import { AppDialog, between, caption, Choices, grandTotal, MoneyInput } from "./common";
+import { AppDialog, between, caption, Choices, ConfirmDialog, grandTotal, MoneyInput } from "./common";
 
 export default function PayDialog({ cart, onPaid, onClose }: {
   cart: Line[];
@@ -23,6 +24,7 @@ export default function PayDialog({ cart, onPaid, onClose }: {
   const [extrasOpen, setExtrasOpen] = useState(false);
   const [closing, setClosing] = useState(false);
   const [handoff, setHandoff] = useState(false);
+  const [duplicate, setDuplicate] = useState<Sale | null>(null);
   const [error, setError] = useState("");
   const savedSale = useRef<Sale | null>(null);
 
@@ -32,7 +34,7 @@ export default function PayDialog({ cart, onPaid, onClose }: {
   const paid = method === "qris" ? total : cash;
   const enough = paid >= total;
 
-  function confirm() {
+  function commitSale() {
     if (closing) return;
     const now = new Date();
     try {
@@ -61,6 +63,16 @@ export default function PayDialog({ cart, onPaid, onClose }: {
     } catch {
       setError("Transaksi gagal disimpan di perangkat. Kosongkan ruang penyimpanan lalu coba lagi.");
     }
+  }
+
+  function confirm() {
+    if (closing) return;
+    const recent = findRecentDuplicate(getSales(), cart, total);
+    if (recent) {
+      setDuplicate(recent);
+      return;
+    }
+    commitSale();
   }
 
   const suggestions = [total, ...cashSuggestions(total)].map(
@@ -240,6 +252,16 @@ export default function PayDialog({ cart, onPaid, onClose }: {
           </div>
         </div>
       </div>
+
+      {duplicate && (
+        <ConfirmDialog
+          title="Pesanan sama baru saja disimpan"
+          description={`Panggilan ${duplicate.queue} (${duplicate.number}, ${duplicate.method === "cash" ? "Tunai" : "QRIS"} ${rupiah(duplicate.total)}) baru saja tersimpan ${Math.max(1, Math.round((Date.now() - Date.parse(duplicate.createdAt)) / 1000))} detik lalu. Jika sinyal sedang lambat, transaksi sebelumnya sudah aman tersimpan di perangkat. Tetap simpan sebagai transaksi baru?`}
+          confirmLabel="Ya, simpan baru"
+          onClose={() => setDuplicate(null)}
+          onConfirm={commitSale}
+        />
+      )}
     </AppDialog>
   );
 }

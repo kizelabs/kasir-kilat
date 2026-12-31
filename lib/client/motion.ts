@@ -122,8 +122,11 @@ function getGenieDeltas(popup: HTMLElement, origin: RectLike | null) {
   const neckRight = Math.min(96, Math.max(36, Math.round(ratioX * 100 + 18)));
   const fromBelow = dy >= 0;
   const skew = Math.max(-9, Math.min(9, (dx / Math.max(240, window.innerWidth)) * -14));
+  const isWideRow = Boolean(origin && origin.width >= box.width * 0.65);
+  const startScaleX = isWideRow ? Math.min(0.96, Math.max(0.75, origin!.width / Math.max(1, box.width))) : 0.08;
+  const startScaleY = isWideRow ? Math.min(0.45, Math.max(0.12, origin!.height / Math.max(1, box.height))) : 0.14;
 
-  return { dx, dy, neckLeft, neckRight, fromBelow, skew };
+  return { dx, dy, neckLeft, neckRight, fromBelow, skew, isWideRow, startScaleX, startScaleY };
 }
 
 function clipFunnel(fromBelow: boolean, neckLeft: number, neckRight: number, pinch: number) {
@@ -145,8 +148,40 @@ export function animateGenieOpen(
     return popup.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: "ease-out" });
   }
 
-  const { dx, dy, neckLeft, neckRight, fromBelow, skew } = getGenieDeltas(popup, origin);
+  const { dx, dy, neckLeft, neckRight, fromBelow, skew, isWideRow, startScaleX, startScaleY } = getGenieDeltas(popup, origin);
   const fullClip = "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)";
+
+  if (isWideRow) {
+    return popup.animate(
+      [
+        {
+          opacity: 0.25,
+          transform: `${baseTranslate} translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${startScaleX.toFixed(3)}, ${startScaleY.toFixed(3)})`,
+          offset: 0,
+        },
+        {
+          opacity: 0.94,
+          transform: `${baseTranslate} translate3d(${(dx * 0.18).toFixed(1)}px, ${(dy * 0.18).toFixed(1)}px, 0) scale(0.985, 0.92)`,
+          offset: 0.45,
+        },
+        {
+          opacity: 1,
+          transform: `${baseTranslate} translate3d(0px, ${(dy * -0.015).toFixed(1)}px, 0) scale(1.012, 1.015)`,
+          offset: 0.78,
+        },
+        {
+          opacity: 1,
+          transform: `${baseTranslate} translate3d(0px, 0px, 0) scale(1, 1)`,
+          offset: 1,
+        },
+      ],
+      {
+        duration: 420,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        fill: "backwards",
+      },
+    );
+  }
 
   return popup.animate(
     [
@@ -199,8 +234,35 @@ export function animateGenieClose(
     return popup.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 100, easing: "ease-in", fill: "forwards" });
   }
 
-  const { dx, dy, neckLeft, neckRight, fromBelow, skew } = getGenieDeltas(popup, origin);
+  const { dx, dy, neckLeft, neckRight, fromBelow, skew, isWideRow, startScaleX, startScaleY } = getGenieDeltas(popup, origin);
   const fullClip = "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)";
+
+  if (isWideRow) {
+    return popup.animate(
+      [
+        {
+          opacity: 1,
+          transform: `${baseTranslate} translate3d(0px, 0px, 0) scale(1, 1)`,
+          offset: 0,
+        },
+        {
+          opacity: 0.9,
+          transform: `${baseTranslate} translate3d(${(dx * 0.35).toFixed(1)}px, ${(dy * 0.35).toFixed(1)}px, 0) scale(0.96, 0.62)`,
+          offset: 0.45,
+        },
+        {
+          opacity: 0,
+          transform: `${baseTranslate} translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${startScaleX.toFixed(3)}, ${startScaleY.toFixed(3)})`,
+          offset: 1,
+        },
+      ],
+      {
+        duration: 300,
+        easing: "cubic-bezier(0.36, 0, 0.66, 1)",
+        fill: "forwards",
+      },
+    );
+  }
 
   return popup.animate(
     [

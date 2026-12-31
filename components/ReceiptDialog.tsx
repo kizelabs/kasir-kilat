@@ -14,10 +14,11 @@ import type { Sale } from "../lib/types";
 import { AppDialog, Choices, ConfirmDialog } from "./common";
 import ThermerDialog from "./ThermerDialog";
 
-export default function ReceiptDialog({ sale, title, reprint = false, onVoid, onClose }: {
+export default function ReceiptDialog({ sale, title, reprint = false, originMotion = "auto", onVoid, onClose }: {
   sale: Sale;
   title: string;
   reprint?: boolean;
+  originMotion?: "auto" | "genie";
   onVoid?: (reason: string) => void;
   onClose: () => void;
 }) {
@@ -62,6 +63,7 @@ export default function ReceiptDialog({ sale, title, reprint = false, onVoid, on
   return (
     <AppDialog
       title={title}
+      originMotion={originMotion}
       onClose={onClose}
       footer={
         <>

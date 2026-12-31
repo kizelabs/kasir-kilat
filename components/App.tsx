@@ -339,7 +339,7 @@ export default function App() {
           )}
           <span className="flex-1">
             {!online && "Offline. "}
-            {pending > 0 && `${pending} transaksi belum terkirim. `}
+            {pending > 0 && `${pending} transaksi tersimpan di perangkat, menunggu sinyal (jangan input ulang). `}
             {notice}
           </span>
           {online && pending > 0 && (

@@ -390,6 +390,7 @@ export default function History({ onExpired }: { onExpired: () => void }) {
             sale={selected}
             title="Detail & cetak ulang"
             reprint
+            originMotion="genie"
             onClose={() => setSelected(null)}
           />
         )}

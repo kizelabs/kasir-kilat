@@ -3,7 +3,7 @@ import fs from "node:fs";
 import { test } from "node:test";
 import { cashSuggestions, discountOf, lineTotal } from "../lib/calc.ts";
 import { computeFlyArcPoints, springSamples } from "../lib/client/motion.ts";
-import { filterHistorySales, isWithinCashierRange, totalPortions } from "../lib/history.ts";
+import { filterHistorySales, findRecentDuplicate, isWithinCashierRange, totalPortions } from "../lib/history.ts";
 import { lineOf, productsOf } from "../lib/menu.ts";
 import { escpos, kitchenLines, receiptLines, WIDTH } from "../lib/receipt.ts";
 import { sheetData, summarize } from "../lib/report.ts";
@@ -254,4 +254,19 @@ test("pusher auth and event publish signatures match Pusher Channels specificati
     channels: [REALTIME_CHANNEL],
     data: JSON.stringify({ count: 2 }),
   });
+});
+
+test("duplicate guard catches identical recent orders within 2 minutes and ignores voided or older ones", () => {
+  const baseMs = Date.parse("2027-01-01T00:05:30.000Z");
+  const recentSale: Sale = { ...sale, createdAt: new Date(baseMs).toISOString() };
+  const voidedSale: Sale = { ...recentSale, id: "v", voidedAt: new Date(baseMs + 5000).toISOString() };
+
+  // Same cart + total 45s later -> flagged
+  assert.equal(findRecentDuplicate([recentSale], [line], sale.total, baseMs + 45_000)?.id, recentSale.id);
+  // Voided sale -> ignored
+  assert.equal(findRecentDuplicate([voidedSale], [line], sale.total, baseMs + 45_000), null);
+  // Different total -> ignored
+  assert.equal(findRecentDuplicate([recentSale], [line], sale.total + 1000, baseMs + 45_000), null);
+  // Older than 2 minutes -> ignored
+  assert.equal(findRecentDuplicate([recentSale], [line], sale.total, baseMs + 125_000), null);
 });

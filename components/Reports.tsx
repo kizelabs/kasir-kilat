@@ -266,6 +266,7 @@ export default function Reports({ onExpired, onChanged }: { onExpired: () => voi
           sale={selected}
           title="Detail transaksi"
           reprint
+          originMotion="genie"
           onVoid={(reason) => voidSale(selected, reason)}
           onClose={() => setSelected(null)}
         />
