@@ -1,5 +1,5 @@
 "use client";
-import { LogOutIcon, PrinterIcon, RefreshCwIcon, ShareIcon, WifiOffIcon, XIcon } from "lucide-react";
+import { HistoryIcon, LogOutIcon, PrinterIcon, RefreshCwIcon, ShareIcon, StoreIcon, WifiOffIcon, XIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,6 @@ import MenuAdmin from "./MenuAdmin";
 import Reports from "./Reports";
 
 const OWNER_TABS = [["kasir", "Kasir"], ["riwayat", "Riwayat"], ["laporan", "Laporan"], ["menu", "Menu"]] as const;
-const CASHIER_TABS = [["kasir", "Kasir"], ["riwayat", "Riwayat"]] as const;
 type Tab = (typeof OWNER_TABS)[number][0];
 
 export default function App() {
@@ -160,7 +159,6 @@ export default function App() {
   if (!role) return <Login note={note} onLogin={(next) => { setNote(""); changeRole(next); }} />;
 
   const btReady = bluetoothSupported();
-  const tabs = role === "owner" ? OWNER_TABS : CASHIER_TABS;
   const page =
     tab === "riwayat" ? <History onExpired={expired} />
     : tab === "laporan" && role === "owner" ? <Reports onExpired={expired} onChanged={syncNow} />
@@ -177,6 +175,43 @@ export default function App() {
           <h1 className="mr-auto text-base font-bold tracking-[-0.01em] whitespace-nowrap text-surface-header-foreground">
             Kasir Jiu Dimsum
           </h1>
+          {role === "cashier" && (
+            <>
+              <nav aria-label="Halaman" className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className={
+                    tab === "kasir"
+                      ? "border-transparent bg-surface-header-foreground text-surface-header shadow-xs focus-visible:outline-surface-header enabled:hover:bg-surface-header-foreground enabled:hover:text-surface-header"
+                      : "text-surface-header-muted focus-visible:outline-surface-header-foreground enabled:hover:bg-white/15 enabled:hover:text-surface-header-foreground"
+                  }
+                  onClick={() => setTab("kasir")}
+                  aria-label="Kasir"
+                  aria-current={tab === "kasir" ? "page" : undefined}
+                  title="Kasir"
+                >
+                  <StoreIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className={
+                    tab === "riwayat"
+                      ? "border-transparent bg-surface-header-foreground text-surface-header shadow-xs focus-visible:outline-surface-header enabled:hover:bg-surface-header-foreground enabled:hover:text-surface-header"
+                      : "text-surface-header-muted focus-visible:outline-surface-header-foreground enabled:hover:bg-white/15 enabled:hover:text-surface-header-foreground"
+                  }
+                  onClick={() => setTab("riwayat")}
+                  aria-label="Riwayat transaksi"
+                  aria-current={tab === "riwayat" ? "page" : undefined}
+                  title="Riwayat transaksi"
+                >
+                  <HistoryIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+                </Button>
+              </nav>
+              <span className="h-5 w-px bg-white/20" aria-hidden="true" />
+            </>
+          )}
           <Button
             variant="ghost"
             size="icon-sm"
@@ -206,23 +241,25 @@ export default function App() {
             <LogOutIcon className="size-4" strokeWidth={2} aria-hidden="true" />
           </Button>
         </div>
-        <div className="px-4">
-          <TabsList
-            aria-label="Halaman"
-            className="gap-1 tablet:gap-2"
-            indicatorClassName="bg-surface-header-foreground"
-          >
-            {tabs.map(([id, label]) => (
-              <TabsTrigger
-                key={id}
-                value={id}
-                className="px-3 text-surface-header-muted hover:text-surface-header-foreground focus-visible:outline-surface-header-foreground data-active:text-surface-header-foreground tablet:px-4"
-              >
-                {label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </div>
+        {role === "owner" && (
+          <div className="px-4">
+            <TabsList
+              aria-label="Halaman"
+              className="gap-1 tablet:gap-2"
+              indicatorClassName="bg-surface-header-foreground"
+            >
+              {OWNER_TABS.map(([id, label]) => (
+                <TabsTrigger
+                  key={id}
+                  value={id}
+                  className="px-3 text-surface-header-muted hover:text-surface-header-foreground focus-visible:outline-surface-header-foreground data-active:text-surface-header-foreground tablet:px-4"
+                >
+                  {label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
+        )}
       </header>
       {showIosInstall && (
         <div
@@ -260,7 +297,13 @@ export default function App() {
           )}
         </Alert>
       )}
-      <main><TabsContent key={tab} value={tab}>{page}</TabsContent></main>
+      <main>
+        {role === "owner" ? (
+          <TabsContent key={tab} value={tab}>{page}</TabsContent>
+        ) : (
+          <div key={tab} className="motion-enter">{page}</div>
+        )}
+      </main>
       {leaving && (
         <ConfirmDialog
           title="Keluar dari kasir?"
