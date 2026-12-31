@@ -10,7 +10,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { rupiah } from "../lib/calc";
 import { itemName } from "../lib/menu";
 import type { Kind, MenuItem } from "../lib/types";
-import { AppDialog, CategoryHeading, ConfirmDialog, empty, MoneyInput, muted, price, rowText, Star, stack, SwipeToDelete } from "./common";
+import { AppDialog, cardList, CategoryHeading, ConfirmDialog, empty, MoneyInput, muted, price, rowText, Star, stack, SwipeToDelete } from "./common";
 
 const KINDS: [Kind, string][] = [["item", "Menu"], ["sauce", "Saus"], ["topping", "Topping"], ["addon", "Tambahan berbayar"]];
 
@@ -191,8 +191,8 @@ export default function MenuAdmin({ menu, onSaved, onExpired }: {
       {groups.filter((g) => g.items.length).map((group) => (
         <section key={group.title}>
           {group.deletableCategory ? (
-            <div className="flex items-end justify-between gap-3 border-b-2 border-foreground pt-6 pb-2">
-              <h2 className="font-marker text-2xl leading-tight tracking-[0.01em] text-primary">
+            <div className="flex items-end justify-between gap-3 border-b-2 border-primary pt-6 pb-2">
+              <h2 className="font-marker text-2xl leading-tight tracking-[0.01em] text-foreground">
                 {group.title}
               </h2>
               <Button
@@ -210,35 +210,38 @@ export default function MenuAdmin({ menu, onSaved, onExpired }: {
             <CategoryHeading>{group.title}</CategoryHeading>
           )}
 
-          {group.items.map((item) => (
-            <SwipeToDelete
-              key={item.id}
-              label={`${itemName(item)} ${item.detail}`.trim()}
-              disabled={busy}
-              onDelete={() => setSwipedItem(item)}
-            >
-              <Button variant="row" size="row" onClick={() => open(item)}>
-                <span className={`${rowText} ${item.active ? "" : "text-muted-foreground"}`}>
-                  <span className={item.active ? "font-medium text-foreground" : "line-through"}>
-                    {itemName(item)}
-                  </span>
-                  {item.detail && <span className={`${muted} ml-1`}>{item.detail}</span>}
-                  {item.star && <Star />}
-                </span>
-                <span className="inline-flex shrink-0 items-center gap-2">
-                  {!item.active && (
-                    <span className="inline-flex h-6 items-center rounded-sm bg-surface-muted px-2 text-xs font-medium text-muted-foreground">
-                      Disembunyikan
+          <div className={cardList}>
+            {group.items.map((item) => (
+              <SwipeToDelete
+                key={item.id}
+                label={`${itemName(item)} ${item.detail}`.trim()}
+                disabled={busy}
+                className="border-b border-border last:border-b-0"
+                onDelete={() => setSwipedItem(item)}
+              >
+                <Button variant="row" size="row" className="border-b-0" onClick={() => open(item)}>
+                  <span className={`${rowText} ${item.active ? "" : "text-muted-foreground"}`}>
+                    <span className={item.active ? "font-medium text-foreground" : "line-through"}>
+                      {itemName(item)}
                     </span>
-                  )}
-                  {(item.kind === "item" || item.kind === "addon") && (
-                    <span className={item.active ? price : `${price} text-muted-foreground`}>{rupiah(item.price)}</span>
-                  )}
-                  <Icon name="chevron-right" className="size-4 text-muted-foreground" />
-                </span>
-              </Button>
-            </SwipeToDelete>
-          ))}
+                    {item.detail && <span className={`${muted} ml-1`}>{item.detail}</span>}
+                    {item.star && <Star />}
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-2">
+                    {!item.active && (
+                      <span className="inline-flex h-6 items-center rounded-sm bg-surface-muted px-2 text-xs font-medium text-muted-foreground">
+                        Disembunyikan
+                      </span>
+                    )}
+                    {(item.kind === "item" || item.kind === "addon") && (
+                      <span className={item.active ? price : `${price} text-muted-foreground`}>{rupiah(item.price)}</span>
+                    )}
+                    <Icon name="chevron-right" className="size-4 text-muted-foreground" />
+                  </span>
+                </Button>
+              </SwipeToDelete>
+            ))}
+          </div>
         </section>
       ))}
 

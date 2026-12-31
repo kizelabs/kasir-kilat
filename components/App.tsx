@@ -223,18 +223,19 @@ export default function App() {
     <Tabs value={tab} onValueChange={(value) => switchTab(value as Tab)}>
       <PullToRefresh enabled={iosStandalone} hasCart={cart.length > 0} hasHeader />
       <header
-        className="sticky top-0 z-20 border-b border-primary-active bg-surface-header text-surface-header-foreground pt-[env(safe-area-inset-top)] shadow-xs"
+        className="sticky top-0 z-20 border-b border-surface-header-border bg-surface-header text-surface-header-foreground pt-[env(safe-area-inset-top)] shadow-xs"
         ref={header}
       >
         <div className="flex min-h-12 items-center gap-2 px-4 py-2">
-          <h1 className="mr-auto text-base font-bold tracking-[-0.01em] whitespace-nowrap text-surface-header-foreground">
-            Kasir Jiu Dimsum
+          <h1 className="mr-auto inline-flex items-center gap-2 text-base font-bold tracking-[-0.01em] whitespace-nowrap text-surface-header-foreground">
+            <span className="size-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
+            <span>Kasir Jiu Dimsum</span>
           </h1>
           {role === "cashier" && (
             <>
               <nav
                 aria-label="Halaman"
-                className="relative inline-grid grid-cols-2 rounded-md bg-black/15 p-0.5"
+                className="relative inline-grid grid-cols-2 rounded-md bg-white/10 p-0.5"
               >
                 <span
                   aria-hidden="true"
@@ -325,7 +326,7 @@ export default function App() {
             <TabsList
               aria-label="Halaman"
               className="gap-1 tablet:gap-2"
-              indicatorClassName="bg-surface-header-foreground"
+              indicatorClassName="bg-primary"
             >
               {OWNER_TABS.map(([id, label]) => (
                 <TabsTrigger

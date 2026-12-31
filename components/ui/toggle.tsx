@@ -10,7 +10,7 @@ const toggleVariants = cva(
     variants: {
       variant: {
         default:
-          "border-border-strong bg-background text-foreground shadow-xs not-aria-pressed:hover:border-foreground/40 not-aria-pressed:hover:bg-surface-subtle aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:focus-visible:outline-background",
+          "border-border-strong bg-card text-foreground shadow-xs not-aria-pressed:hover:border-foreground/40 not-aria-pressed:hover:bg-surface-subtle aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-card aria-pressed:focus-visible:outline-card",
       },
       size: {
         default:

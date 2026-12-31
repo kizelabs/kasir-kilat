@@ -13,23 +13,28 @@
   --radius-xl: 16px;
   --radius-full: 9999px;
 
-  /* Surface & ink palette (Option 2: Brand Lacquer Header → Parchment Sub-header → Crisp Paper) */
-  --background: #ffffff;
-  --surface-header: #c4141c;
+  /* 60 / 30 / 10 Surface & Ink Palette
+   * 60% Dominant:  Warm Parchment (#f6f1ea) canvas
+   * 30% Secondary: Charcoal Slate (#1e242b header, #eef1f5 sub-header, #ffffff cards)
+   * 10% Accent:    Merah Lacquer  (#c4141c CTAs, badges, call numbers, active indicators)
+   */
+  --background: #f6f1ea;
+  --surface-header: #1e242b;
   --surface-header-foreground: #ffffff;
-  --surface-header-muted: #f9d2d4;
-  --surface-subheader: #f6f1ea;
-  --surface-subtle: #faf7f2;
-  --surface-muted: #f1eae1;
-  --surface-hover: #e8dfd3;
-  --foreground: #1a1513;
-  --foreground-secondary: #463d38;
+  --surface-header-muted: #bcc5cf;
+  --surface-header-border: #323b46;
+  --surface-subheader: #eef1f5;
+  --surface-subtle: #efe7dc;
+  --surface-muted: #e3e8ee;
+  --surface-hover: #d6dee7;
+  --foreground: #1b2128;
+  --foreground-secondary: #44505d;
   --card: #ffffff;
-  --card-foreground: #1a1513;
+  --card-foreground: #1b2128;
   --popover: #ffffff;
-  --popover-foreground: #1a1513;
+  --popover-foreground: #1b2128;
 
-  /* Brand accent */
+  /* 10% Brand accent — Merah Lacquer */
   --primary: #c4141c;
   --primary-foreground: #ffffff;
   --primary-hover: #a41017;
@@ -37,13 +42,13 @@
   --primary-soft: #fdeeee;
   --primary-border: #f3c4c6;
 
-  /* Neutral semantic roles */
-  --secondary: #f1eae1;
-  --secondary-foreground: #1a1513;
-  --muted: #f1eae1;
-  --muted-foreground: #655b55;
-  --accent: #f1eae1;
-  --accent-foreground: #1a1513;
+  /* Neutral semantic roles (Charcoal Slate family) */
+  --secondary: #e3e8ee;
+  --secondary-foreground: #1b2128;
+  --muted: #e3e8ee;
+  --muted-foreground: #62707f;
+  --accent: #e3e8ee;
+  --accent-foreground: #1b2128;
 
   /* Status tokens */
   --destructive: #b41920;
@@ -59,15 +64,15 @@
   --warning-border: #f4d58d;
 
   /* Borders & focus */
-  --border: #e5ddd4;
-  --border-strong: #c9beb1;
-  --input: #9b9085;
-  --ring: #1a1513;
+  --border: #dfd5c7;
+  --border-strong: #c5b8a7;
+  --input: #8f857b;
+  --ring: #1b2128;
 
-  /* Elevation shadows (warm ink tinted — lightweight single-pass for mobile GPU 60fps) */
-  --shadow-xs: 0 1px 2px rgb(26 21 19 / 0.06);
-  --shadow-sm: 0 2px 10px rgb(26 21 19 / 0.10);
-  --shadow-lg: 0 8px 24px rgb(26 21 19 / 0.16);
+  /* Elevation shadows (cool slate tinted — lightweight single-pass for mobile GPU 60fps) */
+  --shadow-xs: 0 1px 2px rgb(27 33 40 / 0.06);
+  --shadow-sm: 0 2px 10px rgb(27 33 40 / 0.10);
+  --shadow-lg: 0 8px 24px rgb(27 33 40 / 0.16);
 
   /* Motion tokens — silky deceleration curves & GPU-friendly durations */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -90,6 +95,7 @@
   --color-surface-header: var(--surface-header);
   --color-surface-header-foreground: var(--surface-header-foreground);
   --color-surface-header-muted: var(--surface-header-muted);
+  --color-surface-header-border: var(--surface-header-border);
   --color-surface-subheader: var(--surface-subheader);
   --color-surface-subtle: var(--surface-subtle);
   --color-surface-muted: var(--surface-muted);

@@ -17,7 +17,7 @@ import {
   type PrintStatus,
 } from "../lib/history";
 import type { Sale } from "../lib/types";
-import { caption, CategoryHeading, Choices, empty, price } from "./common";
+import { caption, cardList, CategoryHeading, Choices, empty, price } from "./common";
 import ReceiptDialog from "./ReceiptDialog";
 
 const day = (date: Date) =>
@@ -279,7 +279,7 @@ export default function History({ onExpired }: { onExpired: () => void }) {
           <div key={`${range}-${printFilter}`} className="motion-enter">
             <div
               data-tab-card
-              className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface-subtle px-4 py-3 text-sm"
+              className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm shadow-xs"
             >
               <span className="font-medium text-foreground tabular-nums">
                 {activeSales.length} transaksi · {activePortions} porsi
@@ -293,6 +293,7 @@ export default function History({ onExpired }: { onExpired: () => void }) {
             {[...grouped].map(([dateKey, list]) => (
               <section key={dateKey}>
                 <CategoryHeading>{dayHeading(dateKey)}</CategoryHeading>
+                <div className={cardList}>
                 {list.map((s) => {
                   const status = printed[s.id];
                   const isPending = pendingIds.has(s.id);
@@ -406,6 +407,7 @@ export default function History({ onExpired }: { onExpired: () => void }) {
                     </Button>
                   );
                 })}
+                </div>
               </section>
             ))}
 

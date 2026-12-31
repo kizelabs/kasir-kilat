@@ -13,7 +13,7 @@ import {
 import { getMenuView, setMenuView, type MenuView } from "../lib/client/store";
 import { lineOf, productsOf, type Product } from "../lib/menu";
 import type { Line, MenuItem, Sale } from "../lib/types";
-import { AppDialog, caption, CategoryHeading, ConfirmDialog, empty, grandTotal, muted, price, rowText, Star, Stepper, SwipeToDelete } from "./common";
+import { AppDialog, caption, cardList, CategoryHeading, ConfirmDialog, empty, grandTotal, muted, price, rowText, Star, Stepper, SwipeToDelete } from "./common";
 import OptionsDialog from "./OptionsDialog";
 import PayDialog from "./PayDialog";
 import ReceiptDialog from "./ReceiptDialog";
@@ -166,8 +166,8 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
                       aria-current={active ? "true" : undefined}
                       className={`inline-flex min-h-8 shrink-0 items-center rounded-md border px-3 py-1 text-sm font-medium transition-[background-color,border-color,color,scale,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] active:scale-[0.96] ${
                         active
-                          ? "border-foreground bg-foreground text-background shadow-xs"
-                          : "border-border bg-background text-foreground-secondary hover:border-foreground/40 hover:bg-surface-subtle hover:text-foreground"
+                          ? "border-foreground bg-foreground text-card shadow-xs"
+                          : "border-border bg-card text-foreground-secondary hover:border-foreground/40 hover:bg-surface-subtle hover:text-foreground"
                       }`}
                     >
                       {category}
@@ -181,7 +181,7 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
             <div
               role="group"
               aria-label="Tampilan menu"
-              className="relative inline-grid shrink-0 grid-cols-2 overflow-hidden rounded-md border border-border-strong bg-background p-0.5 shadow-xs"
+              className="relative inline-grid shrink-0 grid-cols-2 overflow-hidden rounded-md border border-border-strong bg-card p-0.5 shadow-xs"
             >
               <span
                 aria-hidden="true"
@@ -196,7 +196,7 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
                 onClick={() => changeView("list")}
                 className={`relative z-10 inline-flex h-7 w-9 cursor-pointer items-center justify-center rounded-[6px] transition-colors duration-[var(--duration-instant)] ease-[var(--ease-out)] after:absolute after:-inset-y-2 after:inset-x-0 active:scale-[0.94] ${
                   view === "list"
-                    ? "text-background"
+                    ? "text-card"
                     : "text-foreground-secondary hover:text-foreground"
                 }`}
               >
@@ -210,7 +210,7 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
                 onClick={() => changeView("grid")}
                 className={`relative z-10 inline-flex h-7 w-9 cursor-pointer items-center justify-center rounded-[6px] transition-colors duration-[var(--duration-instant)] ease-[var(--ease-out)] after:absolute after:-inset-y-2 after:inset-x-0 active:scale-[0.94] ${
                   view === "grid"
-                    ? "text-background"
+                    ? "text-card"
                     : "text-foreground-secondary hover:text-foreground"
                 }`}
               >
@@ -243,17 +243,19 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
                     })}
                   </div>
                 ) : (
-                  items.map((product) => {
-                    const inCart = product.rows.reduce((sum, r) => sum + (qtyByItemId.get(r.id) ?? 0), 0);
-                    return (
-                      <ProductRow
-                        key={product.key}
-                        product={product}
-                        inCart={inCart}
-                        onPick={(rect) => pick(product, rect)}
-                      />
-                    );
-                  })
+                  <div className={cardList}>
+                    {items.map((product) => {
+                      const inCart = product.rows.reduce((sum, r) => sum + (qtyByItemId.get(r.id) ?? 0), 0);
+                      return (
+                        <ProductRow
+                          key={product.key}
+                          product={product}
+                          inCart={inCart}
+                          onPick={(rect) => pick(product, rect)}
+                        />
+                      );
+                    })}
+                  </div>
                 )}
               </section>
             );
@@ -263,7 +265,7 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
 
       <aside
         data-tab-aside
-        className="hidden tablet:sticky tablet:top-[var(--atas,48px)] tablet:flex tablet:h-[calc(100dvh-var(--atas,48px))] tablet:flex-col tablet:gap-4 tablet:border-l-2 tablet:border-foreground tablet:bg-surface-subtle/40 tablet:p-4"
+        className="hidden tablet:sticky tablet:top-[var(--atas,48px)] tablet:flex tablet:h-[calc(100dvh-var(--atas,48px))] tablet:flex-col tablet:gap-4 tablet:border-l tablet:border-border tablet:bg-card tablet:p-4"
         aria-label="Pesanan"
       >
         <div className="flex items-center justify-between gap-2">
@@ -287,7 +289,7 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
           key={toast.id}
           role="status"
           aria-live="polite"
-          className="motion-toast pointer-events-none fixed left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full bg-foreground px-4 py-2 text-xs font-semibold text-background shadow-sm bottom-[calc(84px+env(safe-area-inset-bottom))] tablet:bottom-6"
+          className="motion-toast pointer-events-none fixed left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full bg-foreground px-4 py-2 text-xs font-semibold text-card shadow-sm bottom-[calc(84px+env(safe-area-inset-bottom))] tablet:bottom-6"
         >
           <Icon name="check" className="size-4 text-success-border" strokeWidth={2.5} />
           <span className="max-w-64 truncate">{toast.text}</span>
@@ -297,7 +299,7 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
       <div
         data-visible={count > 0}
         aria-hidden={count === 0}
-        className="motion-bar fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface-subtle px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-sm tablet:hidden"
+        className="motion-bar fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-sm tablet:hidden"
       >
         <div className="flex items-center gap-2">
           <Button
@@ -310,7 +312,7 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
             <Icon name="shopping-bag" className="size-4" />
             <span
               key={count}
-              className="motion-pop inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-foreground px-2 text-xs font-bold text-background tabular-nums"
+              className="motion-pop inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-foreground px-2 text-xs font-bold text-card tabular-nums"
             >
               {count}
             </span>
@@ -429,10 +431,10 @@ function ProductCard({ product, inCart, onPick }: { product: Product; inCart: nu
         const r = e.currentTarget.getBoundingClientRect();
         onPick({ left: r.left, top: r.top, width: r.width, height: r.height });
       }}
-      className={`flex min-h-28 cursor-pointer flex-col justify-between gap-2 rounded-lg border p-3 text-left select-none transition-[background-color,border-color,box-shadow,scale,transform] duration-[var(--duration-instant)] ease-[var(--ease-out)] active:scale-[0.97] ${
+      className={`flex min-h-28 cursor-pointer flex-col justify-between gap-2 rounded-xl border p-3 text-left select-none transition-[background-color,border-color,box-shadow,scale,transform] duration-[var(--duration-instant)] ease-[var(--ease-out)] active:scale-[0.97] ${
         inCart > 0
-          ? "border-primary-border bg-primary-soft/50 shadow-xs hover:bg-primary-soft/80"
-          : "border-border bg-background shadow-xs hover:border-foreground/40 hover:bg-surface-subtle"
+          ? "border-primary-border bg-card ring-1 ring-primary-border shadow-xs hover:bg-primary-soft/40"
+          : "border-border bg-card shadow-xs hover:border-foreground/40 hover:bg-surface-subtle/40"
       }`}
     >
       <div className="flex flex-col gap-1">

@@ -120,7 +120,7 @@ export default function Login({ note, onLogin }: { note: string; onLogin: (role:
             key={errorSeq}
             role="status"
             aria-label={`PIN ${pin.length} dari 6 angka terisi`}
-            className={`flex min-h-12 w-full items-center justify-center gap-4 rounded-lg border bg-surface-subtle px-4 transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] ${
+            className={`flex min-h-12 w-full items-center justify-center gap-4 rounded-lg border bg-card px-4 shadow-xs transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] ${
               error ? "motion-shake border-destructive bg-destructive-soft" : "border-border"
             }`}
           >

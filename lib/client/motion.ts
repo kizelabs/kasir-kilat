@@ -356,7 +356,7 @@ export function animateRowDropToBottom(rowEl: HTMLElement | null, onOpenSheet: (
     "z-index:45",
     "pointer-events:none",
     "margin:0",
-    "background:var(--background)",
+    "background:var(--card)",
     "border:1px solid var(--border)",
     "border-radius:var(--radius-lg)",
     "box-shadow:var(--shadow-lg)",

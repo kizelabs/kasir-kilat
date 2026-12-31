@@ -155,7 +155,7 @@ export default function PullToRefresh({
         <div
           role="status"
           aria-live="polite"
-          className={`pointer-events-none fixed left-1/2 z-30 flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground shadow-sm ${
+          className={`pointer-events-none fixed left-1/2 z-30 flex items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground shadow-sm ${
             hasHeader ? "top-[calc(var(--atas,48px)+8px)]" : "top-[calc(env(safe-area-inset-top)+12px)]"
           }`}
           style={{

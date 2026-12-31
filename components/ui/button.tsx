@@ -12,16 +12,16 @@ const buttonVariants = cva(
         secondary:
           "border-border bg-surface-muted text-foreground enabled:hover:border-border-strong enabled:hover:bg-surface-hover",
         outline:
-          "border-border-strong bg-background text-foreground shadow-xs enabled:hover:border-foreground/40 enabled:hover:bg-surface-subtle",
+          "border-border-strong bg-card text-foreground shadow-xs enabled:hover:border-foreground/40 enabled:hover:bg-surface-subtle",
         ghost:
           "border-transparent bg-transparent text-foreground-secondary enabled:hover:bg-surface-muted enabled:hover:text-foreground",
         destructive:
           "border-destructive bg-destructive text-destructive-foreground shadow-xs focus-visible:outline-destructive-foreground enabled:hover:border-destructive-hover enabled:hover:bg-destructive-hover",
         "destructive-outline":
-          "border-destructive-border bg-background text-destructive enabled:hover:border-destructive/40 enabled:hover:bg-destructive-soft",
+          "border-destructive-border bg-card text-destructive enabled:hover:border-destructive/40 enabled:hover:bg-destructive-soft",
         "destructive-ghost":
           "border-transparent bg-transparent text-destructive enabled:hover:bg-destructive-soft",
-        row: "w-full justify-start gap-3 rounded-none border-0 border-b border-border bg-transparent text-left font-normal enabled:hover:bg-surface-subtle enabled:active:scale-[0.994] enabled:active:bg-primary-soft",
+        row: "w-full justify-start gap-3 rounded-none border-0 border-b border-border bg-transparent text-left font-normal last:border-b-0 enabled:hover:bg-surface-subtle/60 enabled:active:scale-[0.994] enabled:active:bg-primary-soft",
       },
       size: {
         default: "min-h-12 px-4 py-2 text-sm",

@@ -10,7 +10,7 @@ import { REALTIME_SALES_EVENT } from "../lib/client/realtime";
 import { getSales, saveSale } from "../lib/client/store";
 import { HEADERS, sheetData, summarize } from "../lib/report";
 import type { Sale } from "../lib/types";
-import { caption, CategoryHeading, Choices, DateInput, empty, muted, price, row, rowText } from "./common";
+import { caption, cardList, CategoryHeading, Choices, DateInput, empty, muted, price, row, rowText } from "./common";
 import ReceiptDialog from "./ReceiptDialog";
 
 const day = (date: Date) =>
@@ -187,9 +187,9 @@ export default function Reports({ onExpired, onChanged }: { onExpired: () => voi
       ) : (
         <div key={`${from}-${to}`} className="motion-enter">
           <section className="mt-6 overflow-hidden rounded-xl border border-border bg-surface-subtle shadow-xs">
-            <div className="border-b border-border bg-background p-6">
+            <div className="border-b border-border bg-card p-6">
               <span className="text-sm font-medium text-muted-foreground">Omzet</span>
-              <span className="mt-1 block text-4xl leading-[1.1] font-bold tracking-[-0.025em] text-primary tabular-nums">
+              <span className="mt-1 block text-4xl leading-[1.1] font-bold tracking-[-0.025em] text-foreground tabular-nums">
                 {rupiah(report.revenue)}
               </span>
               <p className="mt-2 text-sm text-foreground-secondary">
@@ -218,68 +218,74 @@ export default function Reports({ onExpired, onChanged }: { onExpired: () => voi
           {perDay.size > 1 && (
             <section>
               <CategoryHeading>Per Hari</CategoryHeading>
-              {[...perDay].map(([key, list]) => {
-                const daySummary = summarize(list);
-                return (
-                  <div key={key} className={row}>
-                    <span className="min-w-0 flex-1">
-                      <span className="font-medium text-foreground">
-                        {new Date(`${key}T00:00:00`).toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short" })}
+              <div className={cardList}>
+                {[...perDay].map(([key, list]) => {
+                  const daySummary = summarize(list);
+                  return (
+                    <div key={key} className={row}>
+                      <span className="min-w-0 flex-1">
+                        <span className="font-medium text-foreground">
+                          {new Date(`${key}T00:00:00`).toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short" })}
+                        </span>
+                        <span className={`${muted} ml-2`}>{daySummary.count} transaksi</span>
                       </span>
-                      <span className={`${muted} ml-2`}>{daySummary.count} transaksi</span>
-                    </span>
-                    <span className={price}>{rupiah(daySummary.revenue)}</span>
-                  </div>
-                );
-              })}
+                      <span className={price}>{rupiah(daySummary.revenue)}</span>
+                    </div>
+                  );
+                })}
+              </div>
             </section>
           )}
 
           {report.best.length > 0 && (
             <section>
               <CategoryHeading>Menu Terlaris</CategoryHeading>
-              {report.best.slice(0, 10).map((item, i) => (
-                <div key={i} className={row}>
-                  <span className="w-6 shrink-0 text-xs font-semibold text-muted-foreground tabular-nums">{i + 1}.</span>
-                  <span className={rowText}>
-                    <span className="font-medium text-foreground">{item.name}</span>
-                    <span className={`${caption} ml-2 tabular-nums`}>{item.qty}x</span>
-                  </span>
-                  <span className={price}>{rupiah(item.total)}</span>
-                </div>
-              ))}
+              <div className={cardList}>
+                {report.best.slice(0, 10).map((item, i) => (
+                  <div key={i} className={row}>
+                    <span className="w-6 shrink-0 text-xs font-semibold text-muted-foreground tabular-nums">{i + 1}.</span>
+                    <span className={rowText}>
+                      <span className="font-medium text-foreground">{item.name}</span>
+                      <span className={`${caption} ml-2 tabular-nums`}>{item.qty}x</span>
+                    </span>
+                    <span className={price}>{rupiah(item.total)}</span>
+                  </div>
+                ))}
+              </div>
             </section>
           )}
 
           <section>
             <CategoryHeading>Riwayat</CategoryHeading>
-            {sales.slice(0, shown).map((s) => (
-              <Button key={s.id} variant="row" size="row" onClick={(e) => openSaleFromRow(s, e.currentTarget)}>
-                <span className={rowText}>
-                  <span className="inline-flex flex-wrap items-center gap-2">
-                    <strong className="font-semibold text-foreground tabular-nums">Panggilan {s.queue}</strong>
-                    <span className={`${caption} tabular-nums`}>{s.number}</span>
-                    {s.voidedAt && (
-                      <span className="inline-flex h-6 items-center rounded-sm bg-destructive-soft px-2 text-xs font-semibold text-destructive">
-                        Batal
-                      </span>
-                    )}
+            <div className={cardList}>
+              {sales.slice(0, shown).map((s) => (
+                <Button key={s.id} variant="row" size="row" onClick={(e) => openSaleFromRow(s, e.currentTarget)}>
+                  <span className={rowText}>
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                      <strong className="font-semibold text-foreground tabular-nums">Panggilan {s.queue}</strong>
+                      <span className={`${caption} tabular-nums`}>{s.number}</span>
+                      {s.voidedAt && (
+                        <span className="inline-flex h-6 items-center rounded-sm bg-destructive-soft px-2 text-xs font-semibold text-destructive">
+                          Batal
+                        </span>
+                      )}
+                    </span>
+                    <span className={`${caption} mt-1 block`}>
+                      {new Date(s.createdAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
+                      {" · "}
+                      {s.method === "cash" ? "Tunai" : "QRIS"}
+                      {s.customer && ` · ${s.customer}`}
+                    </span>
                   </span>
-                  <span className={`${caption} mt-1 block`}>
-                    {new Date(s.createdAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
-                    {" · "}
-                    {s.method === "cash" ? "Tunai" : "QRIS"}
-                    {s.customer && ` · ${s.customer}`}
+                  <span className="inline-flex shrink-0 items-center gap-1">
+                    <span className={s.voidedAt ? `${price} text-muted-foreground line-through` : price}>
+                      {rupiah(s.total)}
+                    </span>
+                    <Icon name="chevron-right" className="size-4 text-muted-foreground" />
                   </span>
-                </span>
-                <span className="inline-flex shrink-0 items-center gap-1">
-                  <span className={s.voidedAt ? `${price} text-muted-foreground line-through` : price}>
-                    {rupiah(s.total)}
-                  </span>
-                  <Icon name="chevron-right" className="size-4 text-muted-foreground" />
-                </span>
-              </Button>
-            ))}
+                </Button>
+              ))}
+            </div>
             {sales.length > shown && (
               <Button variant="secondary" className="mt-4 w-full" onClick={() => setShown(shown + PAGE)}>
                 Tampilkan {Math.min(PAGE, sales.length - shown)} transaksi lagi

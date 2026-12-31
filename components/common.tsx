@@ -30,15 +30,16 @@ export const caption = "text-xs text-muted-foreground";
 export const empty = "motion-fade py-12 text-center text-sm text-muted-foreground";
 export const between = "flex items-baseline justify-between gap-3";
 export const grandTotal = "flex items-baseline justify-between gap-3 text-xl font-bold tracking-[-0.015em] text-primary";
-export const row = "flex min-h-12 w-full items-center gap-3 border-b border-border px-2 py-3 text-left transition-colors duration-[var(--duration-instant)] ease-[var(--ease-out)]";
+export const row = "flex min-h-12 w-full items-center gap-3 border-b border-border px-3 py-3 text-left last:border-b-0 transition-colors duration-[var(--duration-instant)] ease-[var(--ease-out)]";
 export const rowText = "min-w-0 flex-1 wrap-anywhere whitespace-normal";
 export const price = "text-sm font-semibold whitespace-nowrap tabular-nums text-foreground";
+export const cardList = "mt-3 overflow-hidden rounded-xl border border-border bg-card shadow-xs";
 
 export function CategoryHeading({ id, children }: { id?: string; children: ReactNode }) {
   return (
     <h2
       id={id}
-      className="scroll-mt-36 border-b-2 border-foreground pt-6 pb-2 font-marker text-2xl leading-tight tracking-[0.01em] text-primary"
+      className="scroll-mt-36 border-b-2 border-primary pt-6 pb-2 font-marker text-2xl leading-tight tracking-[0.01em] text-foreground"
     >
       {children}
     </h2>
@@ -574,7 +575,7 @@ export function MoneyInput({ label, value, prefix = "Rp", onChange }: {
           value={value ? value.toLocaleString("id-ID") : ""}
           placeholder="0"
           className={`${prefix ? "pl-12" : ""} cursor-pointer pr-16 font-semibold tabular-nums ${
-            open ? "border-foreground bg-background shadow-xs" : ""
+            open ? "border-foreground bg-card shadow-xs" : ""
           }`}
           onClick={toggle}
           onKeyDown={onKeyDown}
@@ -650,7 +651,7 @@ export function DateInput({
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <div className="relative flex min-h-12 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium text-foreground shadow-xs transition-[background-color,border-color,box-shadow] duration-[var(--duration-instant)] ease-[var(--ease-out)] hover:border-foreground/60 has-[input:focus-visible]:border-foreground has-[input:focus-visible]:outline-2 has-[input:focus-visible]:-outline-offset-2 has-[input:focus-visible]:outline-ring">
+      <div className="relative flex min-h-12 w-full items-center justify-between gap-2 rounded-md border border-input bg-card px-3 py-2 text-sm font-medium text-foreground shadow-xs transition-[background-color,border-color,box-shadow] duration-[var(--duration-instant)] ease-[var(--ease-out)] hover:border-foreground/60 has-[input:focus-visible]:border-foreground has-[input:focus-visible]:outline-2 has-[input:focus-visible]:-outline-offset-2 has-[input:focus-visible]:outline-ring">
         <span className="min-w-0 truncate tabular-nums">{formatDateLabel(value)}</span>
         <Icon name="calendar" className="size-4 shrink-0 text-muted-foreground" />
         <input
@@ -864,7 +865,7 @@ export function SwipeToDelete({
           <span>Hapus</span>
         </button>
       </div>
-      <div ref={trackRef} className="relative bg-background">
+      <div ref={trackRef} className="relative bg-card">
         {children}
       </div>
     </div>
