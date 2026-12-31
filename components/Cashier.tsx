@@ -1,9 +1,15 @@
 "use client";
 import { Icon } from "./Icon";
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import { lineTotal, optionText, rupiah, shortPrice, subtotalOf, unitPrice } from "../lib/calc";
-import { flyToCart, type RectLike } from "../lib/client/motion";
+import {
+  captureFlipSnapshot,
+  flyToCart,
+  playFlipMorph,
+  type FlipSnapshot,
+  type RectLike,
+} from "../lib/client/motion";
 import { getMenuView, setMenuView, type MenuView } from "../lib/client/store";
 import { lineOf, productsOf, type Product } from "../lib/menu";
 import type { Line, MenuItem, Sale } from "../lib/types";
@@ -39,6 +45,9 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const openPayAfterCartClose = useRef(false);
+  const menuListRef = useRef<HTMLDivElement | null>(null);
+  const flipSnapshotRef = useRef<FlipSnapshot | null>(null);
+  const flipAnimsRef = useRef<Animation[]>([]);
 
   const products = productsOf(menu);
   const categories = [...new Set(products.map((p) => p.category))];
@@ -111,9 +120,24 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
   }
 
   function changeView(next: MenuView) {
+    if (next === view) return;
+    flipSnapshotRef.current = captureFlipSnapshot(menuListRef.current);
+    for (const anim of flipAnimsRef.current) anim.cancel();
+    flipAnimsRef.current = [];
     setView(next);
     setMenuView(next);
   }
+
+  useLayoutEffect(() => {
+    const snapshot = flipSnapshotRef.current;
+    if (!snapshot) return;
+    flipSnapshotRef.current = null;
+    flipAnimsRef.current = playFlipMorph(menuListRef.current, snapshot);
+  }, [view]);
+
+  useEffect(() => () => {
+    for (const anim of flipAnimsRef.current) anim.cancel();
+  }, []);
 
   return (
     <div className="tablet:grid tablet:grid-cols-[minmax(0,1fr)_384px]">
@@ -154,18 +178,23 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
             <div
               role="group"
               aria-label="Tampilan menu"
-              className="inline-flex shrink-0 items-center divide-x divide-border overflow-hidden rounded-md border border-border-strong bg-background shadow-xs"
+              className="relative inline-grid shrink-0 grid-cols-2 overflow-hidden rounded-md border border-border-strong bg-background p-0.5 shadow-xs"
             >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-[6px] bg-foreground transition-transform duration-400 ease-[var(--ease-spring)]"
+                style={{ transform: view === "grid" ? "translate3d(100%, 0, 0)" : "translate3d(0, 0, 0)" }}
+              />
               <button
                 type="button"
                 aria-label="Tampilan daftar"
                 aria-pressed={view === "list"}
                 title="Tampilan daftar"
                 onClick={() => changeView("list")}
-                className={`relative inline-flex h-8 w-9 cursor-pointer items-center justify-center transition-[background-color,color,scale] duration-[var(--duration-instant)] ease-[var(--ease-out)] after:absolute after:-inset-y-2 after:inset-x-0 active:scale-[0.95] ${
+                className={`relative z-10 inline-flex h-7 w-9 cursor-pointer items-center justify-center rounded-[6px] transition-colors duration-[var(--duration-instant)] ease-[var(--ease-out)] after:absolute after:-inset-y-2 after:inset-x-0 active:scale-[0.94] ${
                   view === "list"
-                    ? "bg-foreground text-background"
-                    : "bg-background text-foreground-secondary hover:bg-surface-subtle hover:text-foreground"
+                    ? "text-background"
+                    : "text-foreground-secondary hover:text-foreground"
                 }`}
               >
                 <Icon name="list" className="size-4" />
@@ -176,10 +205,10 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
                 aria-pressed={view === "grid"}
                 title="Tampilan grid"
                 onClick={() => changeView("grid")}
-                className={`relative inline-flex h-8 w-9 cursor-pointer items-center justify-center transition-[background-color,color,scale] duration-[var(--duration-instant)] ease-[var(--ease-out)] after:absolute after:-inset-y-2 after:inset-x-0 active:scale-[0.95] ${
+                className={`relative z-10 inline-flex h-7 w-9 cursor-pointer items-center justify-center rounded-[6px] transition-colors duration-[var(--duration-instant)] ease-[var(--ease-out)] after:absolute after:-inset-y-2 after:inset-x-0 active:scale-[0.94] ${
                   view === "grid"
-                    ? "bg-foreground text-background"
-                    : "bg-background text-foreground-secondary hover:bg-surface-subtle hover:text-foreground"
+                    ? "text-background"
+                    : "text-foreground-secondary hover:text-foreground"
                 }`}
               >
                 <Icon name="layout-grid" className="size-4" />
@@ -188,12 +217,14 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
           </div>
         )}
 
-        <div key={view} className="motion-enter">
+        <div ref={menuListRef}>
           {categories.map((category) => {
             const items = products.filter((p) => p.category === category);
             return (
               <section key={category}>
-                <CategoryHeading id={catId(category)}>{category}</CategoryHeading>
+                <div data-flip-id={`cat:${category}`} data-flip-scale="false">
+                  <CategoryHeading id={catId(category)}>{category}</CategoryHeading>
+                </div>
                 {view === "grid" ? (
                   <div className="grid grid-cols-2 gap-3 pt-3 lg:grid-cols-3">
                     {items.map((product) => {
@@ -346,6 +377,7 @@ function ProductRow({ product, inCart, onPick }: { product: Product; inCart: num
 
   return (
     <Button
+      data-flip-id={`prod:${product.key}`}
       variant="row"
       size="row"
       onClick={(e) => {
@@ -388,6 +420,7 @@ function ProductCard({ product, inCart, onPick }: { product: Product; inCart: nu
   return (
     <button
       type="button"
+      data-flip-id={`prod:${product.key}`}
       onClick={(e) => {
         const r = e.currentTarget.getBoundingClientRect();
         onPick({ left: r.left, top: r.top, width: r.width, height: r.height });
