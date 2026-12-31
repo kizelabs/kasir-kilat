@@ -14,7 +14,8 @@ Dibaca sebagai: aplikasi kasir untuk penjaga gerai dimsum di HP/tablet Android, 
 | Permanent Marker hanya untuk judul kategori | Meniru judul tulisan tangan di price list agar kasir langsung mengenali kelompok menu |
 | Judul merah bergaris bawah hitam `2px`, baris nama kiri dan harga kanan + lencana jumlah di pesanan | Motif price list sekaligus umpan balik langsung berapa porsi sudah masuk pesanan tanpa membuka keranjang |
 | Papan angka di layar untuk PIN, nominal bayar, diskon, dan harga menu (`readOnly` + `inputMode="none"`) | Mencegah papan ketik HP muncul menutupi layar atau tombol bayar; tombol `000` mempercepat input nominal Rupiah, sementara papan ketik fisik tetap berfungsi di desktop |
-| Transisi gerak cepat dan terukur (`120–220ms`, GPU `transform`/`opacity`, patuh `prefers-reduced-motion`) | Memberi umpan balik sentuh pada tombol, pergeseran garis tab aktif, buka-tutup dialog/panel, dan indikator PIN tanpa memperlambat ritme kasir |
+| Gerak MOTION 2: transisi `180–380ms`, pegas dialog `500–620ms`; dikurangi atau dimatikan saat `prefers-reduced-motion` | Setiap gerak menunjukkan sebab dan akibat ketukan (rincian di bagian Gerak) |
+| Pilihan tampilan menu: daftar atau grid, tersimpan di perangkat | Daftar memuat rincian satu baris; grid memberi kotak ketuk lebih besar. Kasir memilih sesuai perangkatnya |
 | Komponen shadcn/ui di atas Base UI dengan hierarki varian tombol lengkap | Dipakai ulang di semua layar; perilaku dialog, fokus, dan keyboard tertangani, dengan pemisahan tegas antara aksi utama, sekunder, dan destruktif |
 | Sasaran sentuh minimal `48px` (`min-h-12` atau area sentuh perluasan `48px`) | Nyaman diketuk jari di HP/tablet Android saat melayani pembeli dengan cepat |
 | Satu tombol per menu, varian dipilih di dialog, plus bilah lompat kategori | Daftar tetap pendek dan mudah dijangkau tanpa kolom pencarian |
@@ -24,3 +25,18 @@ Dibaca sebagai: aplikasi kasir untuk penjaga gerai dimsum di HP/tablet Android, 
 | Fokus keyboard berupa garis `2px` di dalam elemen, tanpa cincin luar | Posisi fokus tetap jelas bagi pengguna keyboard tanpa merusak batas bidang |
 | Pratinjau nota 32 kolom di atas permukaan kertas termal, nomor panggilan paling besar | Sama persis dengan hasil cetak printer 58mm; nomor panggilan mudah dibaca dan ditunjukkan ke pembeli dari jauh |
 | Tiket dapur tanpa harga, nama menu setinggi dua baris | Dapur hanya perlu tahu apa dan berapa yang dibuat |
+
+## Gerak
+
+Gerak dibuat di `lib/client/motion.ts` dan `app/globals.css`. Gerak baru harus punya tujuan yang bisa ditulis di tabel ini.
+
+| Gerak | Tujuan |
+|---|---|
+| Lencana `+jumlah` terbang ke pesanan, lalu tujuannya berdenyut | Memastikan ketukan masuk dan menunjukkan letak pesanan |
+| Lembar bawah naik dan turun dengan pegas (HP) | Menunjukkan dialog datang dari bawah dan ditutup ke arah yang sama |
+| Dialog mengembang dari tombol yang diketuk, lalu menyusut kembali (layar lebar dan konfirmasi) | Menghubungkan dialog dengan tombol asalnya |
+| Pergantian dialog bergeser ke samping | Menandai langkah berikutnya: pesanan, bayar, nota |
+| Tinggi dialog dan panel menyesuaikan dengan pegas | Isi yang muncul tidak membuat tombol meloncat |
+| Angka total, kembalian, jumlah, dan lencana berdenyut | Menarik mata ke nilai yang baru berubah |
+| Kotak PIN bergetar | PIN salah terbaca tanpa membaca pesan |
+| Bilah pesanan naik, toast, isi halaman memudar masuk, garis tab bergeser, tombol mengecil saat ditekan | Menandai apa yang baru muncul, aktif, atau tersentuh |

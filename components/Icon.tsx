@@ -28,6 +28,8 @@ export type IconName =
   | "wifi-off"
   | "x";
 
+export const ICON_SPRITE = "/icons.svg?v=2";
+
 export function Icon({
   name,
   strokeWidth = 2,
@@ -45,7 +47,7 @@ export function Icon({
       aria-hidden={decorative ? true : props["aria-hidden"]}
       {...props}
     >
-      <use href={`/icons.svg#${name}`} />
+      <use href={`${ICON_SPRITE}#${name}`} />
     </svg>
   );
 }

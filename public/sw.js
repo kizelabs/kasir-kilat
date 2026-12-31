@@ -1,5 +1,5 @@
-const CACHE = "kasir-v4";
-const SHELL = ["/", "/manifest.webmanifest", "/icons.svg", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
+const CACHE = "kasir-v5";
+const SHELL = ["/", "/manifest.webmanifest", "/icons.svg?v=2", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -28,7 +28,11 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     if (url.pathname === "/") event.respondWith(fromNetwork(request, "/").catch(() => caches.match("/")));
-  } else if (url.pathname.startsWith("/_next/static/") || SHELL.includes(url.pathname)) {
+  } else if (
+    url.pathname.startsWith("/_next/static/") ||
+    SHELL.includes(url.pathname) ||
+    SHELL.includes(url.pathname + url.search)
+  ) {
     event.respondWith(caches.match(request).then((hit) => hit ?? fromNetwork(request, request)));
   }
 });

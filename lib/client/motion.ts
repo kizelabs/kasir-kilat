@@ -9,6 +9,7 @@ export interface SpringOptions {
   stiffness?: number;
   damping?: number;
   mass?: number;
+  durationMs?: number;
   steps?: number;
 }
 
@@ -30,14 +31,15 @@ export function isDesktopModalViewport(): boolean {
   return window.matchMedia(DESKTOP_MEDIA).matches;
 }
 
-/** Simulates a damped harmonic oscillator from 0 to 1, returning normalized progress samples. */
+/** Simulates a damped harmonic oscillator from 0 to 1 over real durationMs, returning normalized progress samples. */
 export function springSamples({
-  stiffness = 320,
-  damping = 24,
+  stiffness = 180,
+  damping = 19,
   mass = 1,
-  steps = 36,
+  durationMs = 560,
+  steps = 56,
 }: SpringOptions = {}): number[] {
-  const dt = 1 / 60;
+  const dt = durationMs / 1000 / steps;
   let x = 0;
   let v = 0;
   const out: number[] = [0];
@@ -241,18 +243,19 @@ export function animateSheetOpenSpring(popup: HTMLElement): Animation | null {
     return popup.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: "ease-out" });
   }
 
-  const samples = springSamples({ stiffness: 320, damping: 25, mass: 1, steps: 32 });
+  const durationMs = 500;
+  const samples = springSamples({ stiffness: 200, damping: 21, mass: 1, durationMs, steps: 50 });
   const height = Math.max(260, popup.getBoundingClientRect().height);
   const keyframes: Keyframe[] = samples.map((p, idx) => {
     const y = (1 - p) * height;
     return {
       transform: `translate3d(0, ${y.toFixed(2)}px, 0)`,
-      opacity: Math.min(1, 0.35 + (idx / 6) * 0.65),
+      opacity: Math.min(1, 0.35 + (idx / 8) * 0.65),
     };
   });
 
   return popup.animate(keyframes, {
-    duration: 460,
+    duration: durationMs,
     easing: "linear",
     fill: "backwards",
   });
@@ -311,14 +314,15 @@ export function animateHandoffIn(
     return popup.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 110, easing: "ease-out" });
   }
 
-  const samples = springSamples({ stiffness: 300, damping: 24, mass: 1, steps: 32 });
+  const durationMs = 500;
+  const samples = springSamples({ stiffness: 185, damping: 20, mass: 1, durationMs, steps: 50 });
   const animateHeight = prevHeight > 40 && targetHeight > 40 && Math.abs(prevHeight - targetHeight) > 2;
   const keyframes: Keyframe[] = samples.map((p, idx) => {
     const x = (1 - p) * 52;
     const scale = 0.96 + p * 0.04;
     const frame: Keyframe = {
       transform: `${baseTranslate} translate3d(${x.toFixed(2)}px, 0px, 0) scale(${scale.toFixed(4)})`,
-      opacity: Math.min(1, idx / 5),
+      opacity: Math.min(1, idx / 7),
     };
     if (animateHeight) {
       const h = prevHeight + (targetHeight - prevHeight) * p;
@@ -329,7 +333,7 @@ export function animateHandoffIn(
 
   if (animateHeight) popup.style.overflow = "hidden";
   const anim = popup.animate(keyframes, {
-    duration: 440,
+    duration: durationMs,
     easing: "linear",
     fill: "backwards",
   });
@@ -350,7 +354,9 @@ export function animateHeightSpring(
   const delta = Math.abs(toHeight - fromHeight);
   if (delta < 2) return null;
 
-  const samples = springSamples({ stiffness: 310, damping: 23, mass: 1, steps: 34 });
+  const durationMs = Math.min(620, Math.max(480, Math.round(460 + delta * 0.4)));
+  const steps = Math.max(48, Math.round(durationMs / 10));
+  const samples = springSamples({ stiffness: 165, damping: 18, mass: 1, durationMs, steps });
   const maxHeight = Math.floor(window.innerHeight * 0.92);
   const keyframes: Keyframe[] = samples.map((p) => {
     const h = Math.min(maxHeight, Math.max(48, fromHeight + (toHeight - fromHeight) * p));
@@ -359,9 +365,9 @@ export function animateHeightSpring(
 
   popup.style.overflow = "hidden";
   const anim = popup.animate(keyframes, {
-    duration: Math.min(520, Math.max(360, Math.round(340 + delta * 0.35))),
+    duration: durationMs,
     easing: "linear",
-    fill: "none",
+    fill: "backwards",
   });
   const cleanup = () => {
     popup.style.overflow = "";

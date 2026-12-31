@@ -223,11 +223,26 @@ export function AppDialog({
     const observer = new ResizeObserver(() => {
       if (!enteredRef.current || exitingRef.current) return;
       const nextHeight = measureDialogNaturalHeight(popupEl);
-      if (Math.abs(nextHeight - lastHeightRef.current) < 3) return;
-      const currentHeight = Math.round(popupEl.getBoundingClientRect().height);
+      const prevTarget = lastHeightRef.current;
+      if (Math.abs(nextHeight - prevTarget) < 3) return;
+
+      const activeAnim = heightAnimRef.current;
+      const fromHeight =
+        activeAnim && activeAnim.playState === "running"
+          ? Math.round(popupEl.getBoundingClientRect().height)
+          : prevTarget;
+
       lastHeightRef.current = nextHeight;
-      heightAnimRef.current?.cancel();
-      heightAnimRef.current = animateHeightSpring(popupEl, currentHeight, nextHeight);
+      activeAnim?.cancel();
+      const nextAnim = animateHeightSpring(popupEl, fromHeight, nextHeight);
+      heightAnimRef.current = nextAnim;
+      if (nextAnim) {
+        const clear = () => {
+          if (heightAnimRef.current === nextAnim) heightAnimRef.current = null;
+        };
+        nextAnim.addEventListener("finish", clear, { once: true });
+        nextAnim.addEventListener("cancel", clear, { once: true });
+      }
     });
 
     observer.observe(bodyInner);

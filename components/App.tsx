@@ -93,9 +93,9 @@ export default function App() {
         await navigator.serviceWorker.ready;
         await document.fonts.ready;
         // Files loaded before the worker took control are cached here, so the first visit works offline.
-        const cache = await caches.open("kasir-v4");
+        const cache = await caches.open("kasir-v5");
         const files = performance.getEntriesByType("resource").map((e) => e.name).filter((u) => u.includes("/_next/static/"));
-        await Promise.allSettled(["/icons.svg", ...files].map((file) => cache.add(file)));
+        await Promise.allSettled(["/icons.svg?v=2", ...files].map((file) => cache.add(file)));
       });
     }
     return () => document.removeEventListener("gesturestart", preventGesture);

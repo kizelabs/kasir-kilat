@@ -401,6 +401,15 @@ input[type="date"]::-webkit-date-and-time-value {
   transform: translate3d(0, 0, 0);
 }
 
+/* Inside dialogs, let AppDialog's spring ResizeObserver drive container height cleanly in one pass. */
+[data-slot="dialog-body"] .motion-collapsible {
+  transition: opacity var(--duration-normal) var(--ease-out);
+}
+
+[data-slot="dialog-body"] .motion-collapsible > div {
+  transition: transform 380ms var(--ease-out);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

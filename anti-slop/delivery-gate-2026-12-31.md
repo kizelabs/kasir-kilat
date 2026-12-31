@@ -1,5 +1,25 @@
 # Delivery Gate, 31 Des 2026
 
+## Pemeriksaan ulang: gerak dan tampilan menu (commit 33be076)
+
+Bagian ini menggantikan baris animasi di pemeriksaan awal. Pemeriksaan awal dibuat **sebelum desain ulang**, jadi baris lainnya (warna, kontras, ikon, bayangan, ukuran sentuh, klik per elemen) belum diulang untuk versi sekarang.
+
+| Hal | Status | Bukti |
+|---|---|---|
+| R-19 tujuan setiap gerak | PASS | Tabel Gerak di DESIGN.md |
+| Sesuai dial MOTION 2 | PASS | Hanya transisi dan umpan balik; tanpa parallax atau gerak berulang |
+| Gerak dikurangi | PASS sebagian | Di browser: lencana terbang tidak muncul. Dialog dan animasi CSS hanya diperiksa di kode |
+| Tampilan daftar dan grid | PASS | Berganti, diingat setelah muat ulang |
+| Alur jual | PASS | Tambah menu, pilihan, pesanan, bayar QRIS, nota; tanpa error konsol |
+| Luapan layar | PASS | Grid di lebar 360px dan 800px |
+| R-35 tes dan build | PASS | 16 tes lolos, build lolos |
+
+Belum diuji: perangkat Android atau iOS asli, termasuk kelancaran animasinya.
+
+Temuan yang belum diperbaiki: DESIGN.md menetapkan sasaran sentuh minimal 48px, tetapi tombol kategori tingginya 32px dan tombol daftar/grid lebarnya 36px (dibaca dari kelas di kode, tidak diukur di browser).
+
+## Pemeriksaan awal (sebelum desain ulang)
+
 Diuji di Chromium (Playwright) dengan database tes lokal dan printer Bluetooth tiruan. Belum diuji di perangkat Android atau printer asli.
 
 ## Klik di browser
@@ -57,7 +77,7 @@ Error konsol hanya berasal dari simulasi offline, permintaan yang sengaja diputu
 | R-04 ikon | PASS | Hanya hapus, centang, panah pilihan; alasan di DESIGN.md |
 | R-06 huruf | PASS | Alasan di DESIGN.md; monospace hanya pratinjau nota |
 | R-08, R-09, R-14, R-22 panah, badge, kartu, ilustrasi | PASS | Tidak dipakai |
-| R-19 animasi | PASS | Tidak ada animasi, sesuai MOTION 1 |
+| R-19 animasi | Digantikan | Lihat pemeriksaan ulang di atas |
 
 ## Liveliness
 

@@ -43,7 +43,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="id" className={`${text.variable} ${marker.variable}`}>
       <head>
-        <link rel="preload" href="/icons.svg" as="image" type="image/svg+xml" />
+        <link rel="preload" href="/icons.svg?v=2" as="image" type="image/svg+xml" />
       </head>
       <body>{children}</body>
     </html>
