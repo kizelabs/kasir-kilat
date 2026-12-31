@@ -1,0 +1,74 @@
+@import "tailwindcss";
+@import "shadcn/tailwind.css";
+
+/* Keeps the dark: classes in shadcn components off, whatever the device setting is. */
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --radius: 0.5rem;
+  --background: #ffffff;
+  --foreground: #171212;
+  --card: #ffffff;
+  --card-foreground: #171212;
+  --popover: #ffffff;
+  --popover-foreground: #171212;
+  --primary: #c8121a;
+  --primary-foreground: #ffffff;
+  --primary-hover: #a00e15;
+  --primary-soft: #fdeeee;
+  --secondary: #f7f4f4;
+  --secondary-foreground: #171212;
+  --muted: #f7f4f4;
+  --muted-foreground: #5c5454;
+  --accent: #f7f4f4;
+  --accent-foreground: #171212;
+  --destructive: #c8121a;
+  --border: #e4dcdc;
+  --input: #8a8080;
+  --ring: #171212;
+}
+
+@theme inline {
+  --font-sans: var(--font-poppins), sans-serif;
+  --font-heading: var(--font-poppins), sans-serif;
+  --font-marker: var(--font-permanent-marker), cursive;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.5);
+}
+
+@theme {
+  --breakpoint-tablet: 45rem;
+}
+
+@layer base {
+  * { @apply border-border; }
+  /* No ring outside elements. Keyboard users still get a line inside the focused one. */
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: -4px; }
+  :where([role="dialog"], [role="alertdialog"], [role="tabpanel"]):focus-visible { outline: none; }
+  body { @apply bg-background font-sans text-[15px] leading-normal text-foreground antialiased; }
+}
+
+/* Fields have their own border, so the focus line sits on it. Unlayered to win over utility classes. */
+:where(input, select, [role="checkbox"]):focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }

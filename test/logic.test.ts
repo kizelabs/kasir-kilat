@@ -1,0 +1,132 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { cashSuggestions, discountOf, lineTotal } from "../lib/calc.ts";
+import { lineOf, productsOf } from "../lib/menu.ts";
+import { escpos, kitchenLines, receiptLines, WIDTH } from "../lib/receipt.ts";
+import { sheetData, summarize } from "../lib/report.ts";
+import { validSale } from "../lib/server/validate.ts";
+import type { Line, MenuItem, Sale } from "../lib/types.ts";
+
+const line: Line = {
+  key: "a",
+  itemId: "menu-20",
+  name: "3 Dimsum + 2 Wonton",
+  detail: "isi 5 pcs",
+  price: 25000,
+  qty: 2,
+  sauces: ["Mentai", "Truffle Mayo"],
+  toppings: ["Wijen"],
+  addons: [{ name: "Keju Slice", price: 3000, qty: 2 }, { name: "Pepperoni", price: 1000, qty: 1 }],
+};
+
+const sale: Sale = {
+  id: "0b0f6f0e-6f2a-4c57-9a55-1d2a3b4c5d6e",
+  number: "261231-AB-001",
+  queue: 1,
+  createdAt: "2026-12-31T05:00:00.000Z",
+  orderType: "dine_in",
+  customer: "Budi Ñandú 🥟 dengan nama yang panjang sekali",
+  lines: [line],
+  subtotal: 64000,
+  discountType: "percent",
+  discountValue: 10,
+  discount: 6400,
+  total: 57600,
+  method: "cash",
+  paid: 100000,
+  change: 42400,
+  voidedAt: null,
+  voidReason: "",
+};
+
+test("add-ons are priced per portion", () => {
+  assert.equal(lineTotal(line), 64000);
+});
+
+test("discount never exceeds the subtotal", () => {
+  assert.equal(discountOf(20000, "rp", 50000), 20000);
+  assert.equal(discountOf(20000, "percent", 150), 20000);
+  assert.equal(discountOf(20000, "rp", -1), 0);
+});
+
+test("cash suggestions are above the total, ordered and unique", () => {
+  assert.deepEqual(cashSuggestions(57600), [60000, 100000, 200000]);
+  assert.deepEqual(cashSuggestions(23000), [30000, 40000, 50000, 100000]);
+  assert.deepEqual(cashSuggestions(250000), [260000, 300000]);
+});
+
+test("every receipt line fits 58mm paper and is plain ASCII", () => {
+  const lines = receiptLines(sale, true);
+  for (const { text } of lines) {
+    assert.ok(text.length <= WIDTH, `too wide: ${text}`);
+    assert.match(text, /^[\x20-\x7e]*$/);
+  }
+  assert.ok(lines.some((l) => l.text.startsWith("TOTAL") && l.text.endsWith("57.600")));
+  assert.ok(lines.some((l) => l.text.startsWith("Kembali") && l.text.endsWith("42.400")));
+});
+
+test("the receipt and the kitchen ticket show the call number, the ticket without prices", () => {
+  const called = { ...sale, queue: 42 };
+  const ticket = kitchenLines(called);
+  for (const lines of [receiptLines(called), ticket]) {
+    assert.ok(lines.some((l) => l.text === "42" && l.huge));
+    for (const { text } of lines) assert.ok(text.length <= WIDTH, `too wide: ${text}`);
+  }
+  const text = ticket.map((l) => l.text).join("\n");
+  assert.match(text, /2 x 3 Dimsum \+ 2 Wonton/);
+  assert.match(text, /\+ Keju Slice x2 per porsi/);
+  assert.doesNotMatch(text, /\d\.\d{3}|TOTAL|Kembali/);
+});
+
+test("printer bytes start with reset and contain no other control codes from text", () => {
+  const bytes = escpos([{ text: "a\u001b@b" }]);
+  assert.deepEqual([...bytes.slice(0, 2)], [0x1b, 0x40]);
+  assert.equal([...bytes].filter((b) => b === 0x1b).length, 4);
+});
+
+test("server rejects tampered totals", () => {
+  assert.equal(validSale(sale), true);
+  assert.equal(validSale({ ...sale, total: 1000 }), false);
+  assert.equal(validSale({ ...sale, paid: 1000, change: -56600 }), false);
+  assert.equal(validSale({ ...sale, lines: [] }), false);
+  assert.equal(validSale({ ...sale, id: "1" }), false);
+});
+
+test("voided sales are left out of revenue", () => {
+  const report = summarize([sale, { ...sale, id: "x", method: "qris", voidedAt: sale.createdAt }]);
+  assert.equal(report.revenue, 57600);
+  assert.equal(report.count, 1);
+  assert.equal(report.voided, 1);
+  assert.equal(report.qris, 0);
+  assert.deepEqual(report.best, [{ name: "3 Dimsum + 2 Wonton isi 5 pcs", qty: 2, total: 64000 }]);
+});
+
+test("Excel rows keep amounts as numbers and typed text as text", () => {
+  const [header, row] = sheetData([{ ...sale, customer: "=1+1" }]);
+  assert.equal(row.length, header.length);
+  assert.deepEqual(row[1], { type: Number, value: 1 });
+  assert.deepEqual(row[5], { type: String, value: "=1+1" });
+  assert.deepEqual(row[9], { type: Number, value: 57600 });
+});
+
+const item = (id: string, name: string, variant: string, detail = "isi 5 pcs", active = true): MenuItem => ({
+  id, kind: "item", category: "Dim Sum", name, variant, detail, price: 20000, hasOptions: false, star: false, active, sort: 1,
+});
+const menu = [
+  item("a", "Wonton", "Kering"),
+  item("b", "Wonton", "Kuah Keju"),
+  item("c", "Gyoza", "Pan Fried"),
+  item("d", "Gyoza", "Kuah Keju", "isi 5 pcs", false),
+];
+
+test("rows with the same name become one product and hidden rows are left out", () => {
+  const products = productsOf(menu);
+  assert.deepEqual(products.map((p) => [p.name, p.rows.map((r) => r.id)]), [["Wonton", ["a", "b"]], ["Gyoza", ["c"]]]);
+});
+
+test("a line carries the variant in its name and ignores the order options were picked", () => {
+  const first = lineOf(menu[0], 1, ["Mentai", "Truffle Mayo"]);
+  assert.equal(first.name, "Wonton Kering");
+  assert.equal(first.key, lineOf(menu[0], 3, ["Truffle Mayo", "Mentai"]).key);
+  assert.notEqual(first.key, lineOf(menu[1], 1, ["Mentai", "Truffle Mayo"]).key);
+});
