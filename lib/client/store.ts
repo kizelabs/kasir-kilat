@@ -1,6 +1,14 @@
+import type { PrintStatus } from "../history";
 import type { LocalSale, MenuItem, Role, Sale } from "../types";
 
-const KEYS = { sales: "kasir.sales", menu: "kasir.menu", role: "kasir.role", device: "kasir.device", counter: "kasir.counter" };
+const KEYS = {
+  sales: "kasir.sales",
+  menu: "kasir.menu",
+  role: "kasir.role",
+  device: "kasir.device",
+  counter: "kasir.counter",
+  printed: "kasir.printed",
+};
 const KEEP_DAYS = 14;
 
 function read<T>(key: string, fallback: T): T {
@@ -20,6 +28,20 @@ export const getMenu = () => read<MenuItem[]>(KEYS.menu, []);
 export const setMenu = (items: MenuItem[]) => write(KEYS.menu, items);
 export const getSales = () => read<LocalSale[]>(KEYS.sales, []);
 export const pendingCount = () => getSales().filter((s) => s.pending).length;
+export const getPrinted = () => read<Record<string, PrintStatus>>(KEYS.printed, {});
+
+export function markPrinted(saleId: string, kind: "nota" | "dapur") {
+  const now = Date.now();
+  const limit = now - KEEP_DAYS * 86400000;
+  const current = getPrinted();
+  const next: Record<string, PrintStatus> = {};
+  for (const [id, entry] of Object.entries(current)) {
+    if (!entry.at || entry.at > limit) next[id] = entry;
+  }
+  next[saleId] = { ...next[saleId], [kind]: true, at: now };
+  write(KEYS.printed, next);
+  window.dispatchEvent(new Event("kasir:printed"));
+}
 
 function setSales(sales: LocalSale[]) {
   const limit = Date.now() - KEEP_DAYS * 86400000;

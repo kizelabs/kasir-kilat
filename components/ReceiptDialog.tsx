@@ -1,5 +1,5 @@
 "use client";
-import { AlertCircleIcon, PrinterIcon } from "lucide-react";
+import { AlertCircleIcon, CheckIcon, PrinterIcon } from "lucide-react";
 import { useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -7,9 +7,11 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { rupiah } from "../lib/calc";
 import { print } from "../lib/client/printer";
+import { getPrinted, markPrinted } from "../lib/client/store";
+import type { PrintStatus } from "../lib/history";
 import { kitchenLines, receiptLines } from "../lib/receipt";
 import type { Sale } from "../lib/types";
-import { AppDialog, ConfirmDialog } from "./common";
+import { AppDialog, Choices, ConfirmDialog } from "./common";
 
 export default function ReceiptDialog({ sale, title, reprint = false, onVoid, onClose }: {
   sale: Sale;
@@ -18,17 +20,24 @@ export default function ReceiptDialog({ sale, title, reprint = false, onVoid, on
   onVoid?: (reason: string) => void;
   onClose: () => void;
 }) {
+  const [preview, setPreview] = useState<"nota" | "dapur">("nota");
+  const [status, setStatus] = useState<PrintStatus>(() => getPrinted()[sale.id] ?? {});
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState<{ text: string; tone: "ok" | "err" | "info" } | null>(null);
   const [voiding, setVoiding] = useState(false);
   const [reason, setReason] = useState("");
-  const lines = receiptLines(sale, reprint);
+  const notaLines = receiptLines(sale, reprint);
+  const dapurLines = kitchenLines(sale, reprint);
+  const previewLines = preview === "nota" ? notaLines : dapurLines;
 
   async function send(label: "Nota" | "Tiket dapur") {
     setBusy(label);
     setMessage(null);
     try {
-      await print(label === "Nota" ? lines : kitchenLines(sale, reprint));
+      await print(label === "Nota" ? notaLines : dapurLines);
+      const kind = label === "Nota" ? "nota" : "dapur";
+      markPrinted(sale.id, kind);
+      setStatus((prev) => ({ ...prev, [kind]: true }));
       setMessage({ text: `${label} terkirim ke printer.`, tone: "ok" });
     } catch (error) {
       const cancelled = error instanceof Error && error.name === "NotFoundError";
@@ -61,6 +70,18 @@ export default function ReceiptDialog({ sale, title, reprint = false, onVoid, on
               {message.text}
             </p>
           )}
+          {(reprint || status.nota || status.dapur) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+              <span className={status.nota ? "inline-flex items-center gap-1 font-medium text-success" : ""}>
+                {status.nota && <CheckIcon className="size-3.5" strokeWidth={2} aria-hidden="true" />}
+                <span>Nota: {status.nota ? "tercetak" : "belum dicetak"}</span>
+              </span>
+              <span className={status.dapur ? "inline-flex items-center gap-1 font-medium text-success" : ""}>
+                {status.dapur && <CheckIcon className="size-3.5" strokeWidth={2} aria-hidden="true" />}
+                <span>Dapur: {status.dapur ? "tercetak" : "belum dicetak"}</span>
+              </span>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <Button disabled={!!busy} onClick={() => send("Nota")}>
               <PrinterIcon className="size-4" strokeWidth={2} aria-hidden="true" />
@@ -81,14 +102,24 @@ export default function ReceiptDialog({ sale, title, reprint = false, onVoid, on
         </strong>
       </div>
 
+      <div className="flex justify-center">
+        <Choices
+          label="Pratinjau cetak"
+          size="sm"
+          value={preview}
+          options={[["nota", "Nota"], ["dapur", "Tiket dapur"]]}
+          onChange={setPreview}
+        />
+      </div>
+
       <div className="mx-auto w-fit max-w-full overflow-x-auto rounded-lg border border-border bg-surface-subtle px-4 py-4 font-mono text-xs leading-[1.45] whitespace-pre shadow-xs">
-        {lines.map((line, i) => (
+        {previewLines.map((line, i) => (
           <div
             key={i}
             className={[
               line.center && "text-center",
               line.bold && "font-bold",
-              line.big && "text-sm",
+              (line.big || line.tall) && "text-sm",
               line.huge && "text-2xl leading-tight",
             ]
               .filter(Boolean)

@@ -9,12 +9,14 @@ import * as store from "../lib/client/store";
 import type { Line, MenuItem, Role } from "../lib/types";
 import Cashier from "./Cashier";
 import { ConfirmDialog, empty } from "./common";
+import History from "./History";
 import Login from "./Login";
 import MenuAdmin from "./MenuAdmin";
 import Reports from "./Reports";
 
-const TABS = [["kasir", "Kasir"], ["laporan", "Laporan"], ["menu", "Menu"]] as const;
-type Tab = (typeof TABS)[number][0];
+const OWNER_TABS = [["kasir", "Kasir"], ["riwayat", "Riwayat"], ["laporan", "Laporan"], ["menu", "Menu"]] as const;
+const CASHIER_TABS = [["kasir", "Kasir"], ["riwayat", "Riwayat"]] as const;
+type Tab = (typeof OWNER_TABS)[number][0];
 
 export default function App() {
   const [ready, setReady] = useState(false);
@@ -158,8 +160,10 @@ export default function App() {
   if (!role) return <Login note={note} onLogin={(next) => { setNote(""); changeRole(next); }} />;
 
   const btReady = bluetoothSupported();
+  const tabs = role === "owner" ? OWNER_TABS : CASHIER_TABS;
   const page =
-    tab === "laporan" && role === "owner" ? <Reports onExpired={expired} onChanged={syncNow} />
+    tab === "riwayat" ? <History onExpired={expired} />
+    : tab === "laporan" && role === "owner" ? <Reports onExpired={expired} onChanged={syncNow} />
     : tab === "menu" && role === "owner" ? <MenuAdmin menu={menu} onSaved={loadMenu} onExpired={expired} />
     : <Cashier menu={menu} cart={cart} setCart={setCart} menuError={menuError} onRetry={loadMenu} onSaved={syncNow} />;
 
@@ -202,21 +206,23 @@ export default function App() {
             <LogOutIcon className="size-4" strokeWidth={2} aria-hidden="true" />
           </Button>
         </div>
-        {role === "owner" && (
-          <div className="px-4">
-            <TabsList aria-label="Halaman" indicatorClassName="bg-surface-header-foreground">
-              {TABS.map(([id, label]) => (
-                <TabsTrigger
-                  key={id}
-                  value={id}
-                  className="text-surface-header-muted hover:text-surface-header-foreground focus-visible:outline-surface-header-foreground data-active:text-surface-header-foreground"
-                >
-                  {label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </div>
-        )}
+        <div className="px-4">
+          <TabsList
+            aria-label="Halaman"
+            className="gap-1 tablet:gap-2"
+            indicatorClassName="bg-surface-header-foreground"
+          >
+            {tabs.map(([id, label]) => (
+              <TabsTrigger
+                key={id}
+                value={id}
+                className="px-3 text-surface-header-muted hover:text-surface-header-foreground focus-visible:outline-surface-header-foreground data-active:text-surface-header-foreground tablet:px-4"
+              >
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
       </header>
       {showIosInstall && (
         <div
@@ -254,7 +260,7 @@ export default function App() {
           )}
         </Alert>
       )}
-      <main>{role === "owner" ? <TabsContent key={tab} value={tab}>{page}</TabsContent> : page}</main>
+      <main><TabsContent key={tab} value={tab}>{page}</TabsContent></main>
       {leaving && (
         <ConfirmDialog
           title="Keluar dari kasir?"

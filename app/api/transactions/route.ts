@@ -1,3 +1,4 @@
+import { CASHIER_HISTORY_DAYS, isWithinCashierRange } from "../../../lib/history";
 import { fail, sessionRole } from "../../../lib/server/auth";
 import { pool } from "../../../lib/server/db";
 import { validSale } from "../../../lib/server/validate";
@@ -37,11 +38,13 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
   const role = await sessionRole();
   if (!role) return fail(401, "Belum masuk");
-  if (role !== "owner") return fail(403, "Hanya pemilik yang bisa melihat laporan");
   const params = new URL(request.url).searchParams;
   const from = Date.parse(params.get("from") ?? "");
   const to = Date.parse(params.get("to") ?? "");
-  if (Number.isNaN(from) || Number.isNaN(to)) return fail(400, "Rentang tanggal tidak valid");
+  if (Number.isNaN(from) || Number.isNaN(to) || from >= to) return fail(400, "Rentang tanggal tidak valid");
+  if (role !== "owner" && !isWithinCashierRange(from, to)) {
+    return fail(403, `Kasir hanya bisa melihat riwayat ${CASHIER_HISTORY_DAYS} hari terakhir`);
+  }
   const { rows } = await pool().query(
     `select data, voided_at, void_reason from sales
      where created_at >= $1 and created_at < $2 order by created_at desc`,

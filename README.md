@@ -8,6 +8,7 @@ Aplikasi kasir PWA untuk HP dan tablet Android, dengan cetak nota lewat printer 
 - Pembayaran tunai (tombol nominal atau isi manual, kembalian otomatis) dan QRIS
 - Diskon, makan di tempat atau bawa pulang, nama pelanggan
 - Nomor panggilan harian, nota pelanggan, dan tiket dapur
+- Riwayat transaksi untuk kasir (crosscheck pesanan, filter belum dicetak, dan cetak ulang nota atau tiket dapur)
 - Tetap bisa berjualan saat offline; transaksi dikirim ketika online lagi
 - Khusus pemilik: laporan penjualan, unduh Excel, pembatalan transaksi, kelola menu
 

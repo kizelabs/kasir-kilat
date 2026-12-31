@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cashSuggestions, discountOf, lineTotal } from "../lib/calc.ts";
+import { filterHistorySales, isWithinCashierRange, totalPortions } from "../lib/history.ts";
 import { lineOf, productsOf } from "../lib/menu.ts";
 import { escpos, kitchenLines, receiptLines, WIDTH } from "../lib/receipt.ts";
 import { sheetData, summarize } from "../lib/report.ts";
@@ -129,4 +130,61 @@ test("a line carries the variant in its name and ignores the order options were 
   assert.equal(first.name, "Wonton Kering");
   assert.equal(first.key, lineOf(menu[0], 3, ["Truffle Mayo", "Mentai"]).key);
   assert.notEqual(first.key, lineOf(menu[1], 1, ["Mentai", "Truffle Mayo"]).key);
+});
+
+test("cashier history range allows recent 14 days and blocks older or invalid ranges", () => {
+  const now = Date.parse("2026-12-31T10:00:00.000Z");
+  const dayMs = 86_400_000;
+  assert.equal(isWithinCashierRange(now - dayMs, now, now), true);
+  assert.equal(isWithinCashierRange(now - 14 * dayMs, now, now), true);
+  assert.equal(isWithinCashierRange(now - 20 * dayMs, now, now), false);
+  assert.equal(isWithinCashierRange(now, now - dayMs, now), false);
+});
+
+test("history filter supports print status and search by queue, customer, or menu item", () => {
+  const second: Sale = {
+    ...sale,
+    id: "1b0f6f0e-6f2a-4c57-9a55-1d2a3b4c5d6f",
+    number: "261231-AB-002",
+    queue: 2,
+    customer: "Siti",
+    orderType: "take_away",
+    method: "qris",
+    lines: [{ ...line, name: "Gyoza Pan Fried", detail: "isi 5 pcs", sauces: [], toppings: [], addons: [] }],
+  };
+  const voided: Sale = {
+    ...sale,
+    id: "2b0f6f0e-6f2a-4c57-9a55-1d2a3b4c5d60",
+    number: "261231-AB-003",
+    queue: 3,
+    customer: "Andi",
+    voidedAt: sale.createdAt,
+    voidReason: "Salah ketik",
+  };
+  const printed = {
+    [sale.id]: { nota: true, dapur: false },
+  };
+  const list = [voided, second, sale];
+
+  assert.deepEqual(
+    filterHistorySales(list, { query: "", printFilter: "unprinted", printed }).map((s) => s.queue),
+    [2],
+  );
+  assert.deepEqual(
+    filterHistorySales(list, { query: "", printFilter: "kitchen", printed }).map((s) => s.queue),
+    [2, 1],
+  );
+  assert.deepEqual(
+    filterHistorySales(list, { query: "#2", printFilter: "all", printed }).map((s) => s.queue),
+    [2],
+  );
+  assert.deepEqual(
+    filterHistorySales(list, { query: "gyoza", printFilter: "all", printed }).map((s) => s.queue),
+    [2],
+  );
+  assert.deepEqual(
+    filterHistorySales(list, { query: "mentai", printFilter: "all", printed }).map((s) => s.queue),
+    [3, 1],
+  );
+  assert.equal(totalPortions(sale), 2);
 });
