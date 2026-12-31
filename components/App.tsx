@@ -238,7 +238,7 @@ export default function App() {
               >
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-[6px] bg-surface-header-foreground shadow-xs transition-transform duration-400 ease-[var(--ease-spring)]"
+                  className="pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-[6px] bg-surface-header-foreground shadow-xs transition-transform duration-500 ease-[var(--ease-spring)]"
                   style={{ transform: tab === "riwayat" ? "translate3d(100%, 0, 0)" : "translate3d(0, 0, 0)" }}
                 />
                 <Button

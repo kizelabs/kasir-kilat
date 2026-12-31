@@ -244,8 +244,8 @@ input[type="date"]::-webkit-date-and-time-value {
   width: var(--active-tab-width, 0px);
   backface-visibility: hidden;
   transition:
-    transform 460ms var(--ease-spring),
-    width 460ms var(--ease-spring);
+    transform 600ms var(--ease-spring),
+    width 600ms var(--ease-spring);
   will-change: transform, width;
 }
 

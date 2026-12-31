@@ -772,10 +772,11 @@ export function animateTabEnter(container: HTMLElement | null, dir: -1 | 1): Ani
     const samples = springSamples({ stiffness, damping, mass: 1, durationMs, steps });
 
     el.style.willChange = "transform, opacity";
+    const fadeFrames = Math.max(12, Math.round(steps * 0.22));
     const keyframes: Keyframe[] = samples.map((p, idx) => {
       const tx = distancePx * (1 - p);
       const scale = scaleFrom === 1 ? 1 : scaleFrom + (1 - scaleFrom) * Math.min(1.02, p);
-      const opacity = idx < 7 ? opacityFrom + (1 - opacityFrom) * (idx / 7) : 1;
+      const opacity = idx < fadeFrames ? opacityFrom + (1 - opacityFrom) * (idx / fadeFrames) : 1;
       return {
         transform:
           scaleFrom === 1
@@ -801,38 +802,38 @@ export function animateTabEnter(container: HTMLElement | null, dir: -1 | 1): Ani
 
   // Layer 1: Parchment sub-header glides slightly ahead (shallow parallax).
   if (subheader) {
-    runBounceSlide(subheader, dir * 24, {
-      stiffness: 225,
-      damping: 16.5,
-      durationMs: 520,
-      opacityFrom: 0.55,
+    runBounceSlide(subheader, dir * 42, {
+      stiffness: 135,
+      damping: 13.5,
+      durationMs: 760,
+      opacityFrom: 0.35,
     });
   }
 
-  // Layer 2: Main body enters deeper with gentle scale settle.
+  // Layer 2: Main body enters deeper with unhurried bouncing spring & gentle scale settle.
   if (body) {
-    runBounceSlide(body, dir * 44, {
-      stiffness: 200,
-      damping: 15.5,
-      durationMs: 580,
-      delay: 14,
-      scaleFrom: 0.99,
-      opacityFrom: 0.15,
+    runBounceSlide(body, dir * 76, {
+      stiffness: 115,
+      damping: 12.5,
+      durationMs: 840,
+      delay: 30,
+      scaleFrom: 0.98,
+      opacityFrom: 0,
     });
 
-    // Layer 3: Subtle directional trailing stagger on visible sections/cards.
+    // Layer 3: Visible sections/cards trail smoothly in a soft staggered wave.
     const vh = window.innerHeight;
     const candidates = Array.from(body.querySelectorAll<HTMLElement>("section, [data-tab-card]")).filter((el) => {
       const r = el.getBoundingClientRect();
       return r.height > 0 && r.top < vh + 120 && r.bottom > -40;
     });
     candidates.slice(0, 6).forEach((el, idx) => {
-      runBounceSlide(el, dir * 16, {
-        stiffness: 195,
-        damping: 15.5,
-        durationMs: 540,
-        delay: 28 + idx * 26,
-        opacityFrom: 0.6,
+      runBounceSlide(el, dir * 28, {
+        stiffness: 110,
+        damping: 12.5,
+        durationMs: 820,
+        delay: 55 + idx * 55,
+        opacityFrom: 0.45,
       });
     });
   }
@@ -841,22 +842,22 @@ export function animateTabEnter(container: HTMLElement | null, dir: -1 | 1): Ani
   if (aside) {
     const r = aside.getBoundingClientRect();
     if (r.width > 0) {
-      runBounceSlide(aside, dir * 32, {
-        stiffness: 195,
-        damping: 15.5,
-        durationMs: 580,
-        delay: 40,
-        opacityFrom: 0.35,
+      runBounceSlide(aside, dir * 56, {
+        stiffness: 115,
+        damping: 12.5,
+        durationMs: 840,
+        delay: 75,
+        opacityFrom: 0.2,
       });
     }
   }
 
   // Fallback if a tab has neither subheader nor body markers.
   if (!subheader && !body) {
-    runBounceSlide(container, dir * 48, {
-      stiffness: 205,
-      damping: 15,
-      durationMs: 560,
+    runBounceSlide(container, dir * 72, {
+      stiffness: 115,
+      damping: 12.5,
+      durationMs: 820,
       opacityFrom: 0,
     });
   }
