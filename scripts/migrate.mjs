@@ -78,6 +78,9 @@ const extras = [
   ["addon", ["Keju Slice", 3000], ["Pepperoni", 1000]],
 ];
 
+// Seed ids follow the order of insertion, so menu added later goes here to keep existing ids unchanged.
+const added = [["Minuman", "Es Teh", 8000]];
+
 const client = new pg.Client({ connectionString: url });
 await client.connect();
 await client.query(schema);
@@ -96,6 +99,10 @@ for (const [kind, ...items] of extras) {
     sort += 10;
     await client.query(insert, [`menu-${sort}`, kind, "", name, "", "", price, false, false, sort]);
   }
+}
+for (const [category, name, price] of added) {
+  sort += 10;
+  await client.query(insert, [`menu-${sort}`, "item", category, name, "", "", price, false, false, sort]);
 }
 const { rows } = await client.query("select count(*)::int as n from menu_items");
 await client.end();

@@ -1,3 +1,5 @@
 opencode.jsonc
 .env*
 .neon
+.playwright-mcp
+anti-slop
