@@ -155,9 +155,9 @@ export function AppDialog({
           fill: "forwards",
         });
       }
-      anim = isDesktop
-        ? animateGenieClose(popup, originRef.current, baseTranslate)
-        : animateSheetCloseSpring(popup);
+      anim = originMotionRef.current === "sheet" || !isDesktop
+        ? animateSheetCloseSpring(popup, baseTranslate)
+        : animateGenieClose(popup, originRef.current, baseTranslate);
     }
 
     if (!anim) {
@@ -174,17 +174,22 @@ export function AppDialog({
     anim.addEventListener("cancel", done, { once: true });
   }, [popupEl, finishClose]);
 
-  useLayoutEffect(() => {
-    if (!popupEl) return;
+  const startedEnterRef = useRef(false);
+
+  const handlePopupRef = useCallback((el: HTMLDivElement | null) => {
+    setPopupEl(el);
+    if (!el || startedEnterRef.current) return;
+    startedEnterRef.current = true;
+
     const backdrop = backdropRef.current;
     const isDesktop = isDesktopModalViewport();
     const baseTranslate = isDesktop ? "translate3d(0, -50%, 0)" : "";
-    const naturalHeight = measureDialogNaturalHeight(popupEl);
+    const naturalHeight = measureDialogNaturalHeight(el);
     lastHeightRef.current = naturalHeight;
 
     let anim: Animation | null = null;
     if (handoffInRef.current) {
-      anim = animateHandoffIn(popupEl, baseTranslate, handoffInRef.current.height, naturalHeight);
+      anim = animateHandoffIn(el, baseTranslate, handoffInRef.current.height, naturalHeight);
     } else {
       if (backdrop && typeof backdrop.animate === "function") {
         backdrop.animate([{ opacity: 0 }, { opacity: 1 }], {
@@ -194,13 +199,13 @@ export function AppDialog({
         });
       }
       anim = originMotionRef.current === "sheet" || !isDesktop
-        ? animateSheetOpenSpring(popupEl, baseTranslate)
-        : animateGenieOpen(popupEl, originRef.current, baseTranslate);
+        ? animateSheetOpenSpring(el, baseTranslate)
+        : animateGenieOpen(el, originRef.current, baseTranslate);
     }
 
     const markEntered = () => {
       enteredRef.current = true;
-      lastHeightRef.current = measureDialogNaturalHeight(popupEl);
+      lastHeightRef.current = measureDialogNaturalHeight(el);
     };
 
     if (!anim) {
@@ -215,8 +220,7 @@ export function AppDialog({
     };
     anim.addEventListener("finish", onDone, { once: true });
     anim.addEventListener("cancel", onDone, { once: true });
-    return () => clearTimeout(fallback);
-  }, [popupEl]);
+  }, []);
 
   useEffect(() => {
     if (!popupEl || typeof ResizeObserver === "undefined") return;
@@ -272,7 +276,7 @@ export function AppDialog({
         }
       }}
     >
-      <DialogContent popupRef={setPopupEl} backdropRef={backdropRef}>
+      <DialogContent popupRef={handlePopupRef} backdropRef={backdropRef}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogClose render={<Button variant="ghost" size="icon-sm" aria-label="Tutup" />}>

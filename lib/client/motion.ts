@@ -240,14 +240,14 @@ export function animateSheetOpenSpring(popup: HTMLElement, baseTranslate = ""): 
   const steps = 66;
   const samples = springSamples({ stiffness: 210, damping: 14.5, mass: 1, durationMs, steps });
   const box = popup.getBoundingClientRect();
-  const distance = Math.max(280, window.innerHeight - box.top + 24);
+  const distance = Math.max(box.height + 32, window.innerHeight - box.top + 32);
   // Cap upward overshoot displacement so bounce feels lively without exposing a bottom gap.
   const overshootScale = Math.min(170, distance);
-  const keyframes: Keyframe[] = samples.map((p, idx) => {
+  const keyframes: Keyframe[] = samples.map((p) => {
     const y = p > 1 ? -(p - 1) * overshootScale : (1 - p) * distance;
     return {
       transform: `${baseTranslate} translate3d(0, ${y.toFixed(2)}px, 0)`,
-      opacity: Math.min(1, 0.35 + (idx / 8) * 0.65),
+      opacity: 1,
     };
   });
 
@@ -258,13 +258,14 @@ export function animateSheetOpenSpring(popup: HTMLElement, baseTranslate = ""): 
   });
 }
 
-export function animateSheetCloseSpring(popup: HTMLElement): Animation | null {
+export function animateSheetCloseSpring(popup: HTMLElement, baseTranslate = ""): Animation | null {
   if (typeof popup.animate !== "function") return null;
   if (prefersReducedMotion()) {
     return popup.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 100, easing: "ease-in", fill: "forwards" });
   }
 
-  const height = Math.max(260, popup.getBoundingClientRect().height);
+  const box = popup.getBoundingClientRect();
+  const distance = Math.max(box.height + 32, window.innerHeight - box.top + 32);
   const durationMs = 380;
   const steps = 38;
   const keyframes: Keyframe[] = [];
@@ -279,11 +280,11 @@ export function animateSheetCloseSpring(popup: HTMLElement): Animation | null {
     } else {
       const u = (t - 0.22) / 0.78;
       const drop = u * u * (1.85 - 0.85 * u);
-      y = drop * (height + 32);
+      y = drop * distance;
     }
-    const opacity = t > 0.62 ? Math.max(0.15, 1 - ((t - 0.62) / 0.38) * 0.85) : 1;
+    const opacity = t > 0.75 ? Math.max(0.2, 1 - ((t - 0.75) / 0.25) * 0.8) : 1;
     keyframes.push({
-      transform: `translate3d(0, ${y.toFixed(2)}px, 0)`,
+      transform: `${baseTranslate} translate3d(0, ${y.toFixed(2)}px, 0)`,
       opacity: Number(opacity.toFixed(3)),
     });
   }
@@ -296,8 +297,8 @@ export function animateSheetCloseSpring(popup: HTMLElement): Animation | null {
 }
 
 /**
- * Animates a clicked list row detaching with a tiny elastic lift and falling smoothly
- * down to the bottom edge before triggering the bouncing bottom sheet.
+ * Animates a clicked list row detaching with a tiny elastic lift and falling all the way
+ * to the bottom edge before the bottom sheet springs up from the bottom of the screen.
  */
 export function animateRowDropToBottom(rowEl: HTMLElement | null, onOpenSheet: () => void): () => void {
   if (!rowEl || typeof document === "undefined" || prefersReducedMotion() || typeof rowEl.animate !== "function") {
@@ -328,27 +329,27 @@ export function animateRowDropToBottom(rowEl: HTMLElement | null, onOpenSheet: (
   ].join(";");
   document.body.appendChild(clone);
 
-  const dropY = Math.max(120, window.innerHeight - rect.top + 28);
-  const duration = Math.min(280, Math.max(190, Math.round(155 + dropY * 0.16)));
-  const steps = Math.max(20, Math.round(duration / 10));
-  const openDelay = Math.round(duration * 0.66);
+  const dropY = Math.max(140, window.innerHeight - rect.top + 32);
+  const duration = Math.min(350, Math.max(250, Math.round(210 + dropY * 0.16)));
+  const steps = Math.max(26, Math.round(duration / 10));
+  // Wait until the row actually reaches the bottom edge before springing the sheet up.
+  const openDelay = Math.round(duration * 0.9);
 
   const keyframes: Keyframe[] = [];
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     let y: number;
     let scale: number;
-    if (t < 0.2) {
-      const u = t / 0.2;
-      y = -8 * Math.sin(u * Math.PI);
-      scale = 1 + 0.02 * Math.sin(u * Math.PI);
+    if (t < 0.15) {
+      const u = t / 0.15;
+      y = -6 * Math.sin(u * Math.PI);
+      scale = 1 + 0.015 * Math.sin(u * Math.PI);
     } else {
-      const u = (t - 0.2) / 0.8;
-      // Smooth gravity curve into the bottom edge
-      y = u * u * dropY;
+      const u = (t - 0.15) / 0.85;
+      y = Math.pow(u, 1.75) * dropY;
       scale = 1 - 0.06 * u;
     }
-    const opacity = t > 0.72 ? Math.max(0, 1 - (t - 0.72) / 0.28) : 1;
+    const opacity = t > 0.82 ? Math.max(0, 1 - (t - 0.82) / 0.18) : 1;
     keyframes.push({
       transform: `translate3d(0, ${y.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`,
       opacity: Number(opacity.toFixed(3)),
@@ -364,7 +365,7 @@ export function animateRowDropToBottom(rowEl: HTMLElement | null, onOpenSheet: (
   const rowDim = rowEl.animate(
     [
       { opacity: 0.25, offset: 0 },
-      { opacity: 0.25, offset: 0.72 },
+      { opacity: 0.25, offset: 0.78 },
       { opacity: 1, offset: 1 },
     ],
     { duration: duration + 260, easing: "ease-out" },
