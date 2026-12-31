@@ -7,6 +7,7 @@ import { filterHistorySales, isWithinCashierRange, totalPortions } from "../lib/
 import { lineOf, productsOf } from "../lib/menu.ts";
 import { escpos, kitchenLines, receiptLines, WIDTH } from "../lib/receipt.ts";
 import { sheetData, summarize } from "../lib/report.ts";
+import { THERMER_SCHEME, thermerPrintUrl, toThermerJson } from "../lib/thermer.ts";
 import { validSale } from "../lib/server/validate.ts";
 import type { Line, MenuItem, Sale } from "../lib/types.ts";
 
@@ -215,4 +216,21 @@ test("fly-to-cart arc lifts above the straight line and ends on target", () => {
   assert.equal(points[points.length - 1].x, 40);
   assert.equal(points[points.length - 1].y, 760);
   assert.ok(points.some((p) => p.y < 400), "expected parabolic lift above start point");
+});
+
+test("thermer iOS schema encodes receipt lines as keyed PrintEntry JSON under thermer://?data=", () => {
+  const lines = kitchenLines({ ...sale, queue: 7 });
+  const json = toThermerJson(lines);
+  assert.equal(json["0"].type, 0);
+  assert.equal(json["0"].content, "TIKET DAPUR");
+  assert.equal(json["0"].bold, 1);
+  assert.equal(json["0"].align, 1);
+  const callEntry = Object.values(json).find((e) => e.content === "7");
+  assert.ok(callEntry);
+  assert.equal(callEntry.format, 2);
+
+  const url = thermerPrintUrl(lines);
+  assert.ok(url.startsWith(`${THERMER_SCHEME}?data=`));
+  const decoded = JSON.parse(decodeURIComponent(url.slice(`${THERMER_SCHEME}?data=`.length)));
+  assert.deepEqual(decoded, json);
 });

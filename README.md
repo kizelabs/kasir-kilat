@@ -30,9 +30,9 @@ Tambahkan `DATABASE_URL` (alamat pooled) di pengaturan Environment Variables, la
 
 ## Di perangkat kasir
 
-1. Buka alamat aplikasi di Chrome Android, masuk dengan PIN, lalu pilih "Tambahkan ke layar utama".
-2. Nyalakan Bluetooth dan printer, ketuk "Hubungkan printer". Ulangi setelah aplikasi ditutup atau dimuat ulang.
-3. Printer harus mendukung Bluetooth Low Energy (BLE). Printer yang hanya Bluetooth klasik tidak bisa dipakai dari browser.
+1. Buka alamat aplikasi di Chrome Android atau Safari iOS, masuk dengan PIN, lalu pilih "Tambahkan ke layar utama".
+2. Di Android: nyalakan Bluetooth dan printer, ketuk ikon printer untuk menghubungkan (butuh Bluetooth Low Energy / BLE).
+3. Di iPhone/iPad (iOS): pasang aplikasi **Bluetooth Thermal Printer App (Thermer)** dari App Store (`id1599863946`) lalu hubungkan printer di aplikasi tersebut. Ketuk cetak nota/dapur untuk mengirim ke Thermer lewat skema `thermer://?data=...` (bisa dipakai juga saat offline).
 
 ## Hal yang perlu diketahui
 

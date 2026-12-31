@@ -6,12 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { rupiah } from "../lib/calc";
-import { print } from "../lib/client/printer";
+import { print, ThermerNotInstalledError, thermerSupported } from "../lib/client/printer";
 import { getPrinted, markPrinted } from "../lib/client/store";
 import type { PrintStatus } from "../lib/history";
 import { kitchenLines, receiptLines } from "../lib/receipt";
 import type { Sale } from "../lib/types";
 import { AppDialog, Choices, ConfirmDialog } from "./common";
+import ThermerDialog from "./ThermerDialog";
 
 export default function ReceiptDialog({ sale, title, reprint = false, onVoid, onClose }: {
   sale: Sale;
@@ -24,6 +25,7 @@ export default function ReceiptDialog({ sale, title, reprint = false, onVoid, on
   const [status, setStatus] = useState<PrintStatus>(() => getPrinted()[sale.id] ?? {});
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState<{ text: string; tone: "ok" | "err" | "info" } | null>(null);
+  const [missingThermer, setMissingThermer] = useState<"Nota" | "Tiket dapur" | null>(null);
   const [voiding, setVoiding] = useState(false);
   const [reason, setReason] = useState("");
   const notaLines = receiptLines(sale, reprint);
@@ -38,8 +40,15 @@ export default function ReceiptDialog({ sale, title, reprint = false, onVoid, on
       const kind = label === "Nota" ? "nota" : "dapur";
       markPrinted(sale.id, kind);
       setStatus((prev) => ({ ...prev, [kind]: true }));
-      setMessage({ text: `${label} terkirim ke printer.`, tone: "ok" });
+      setMessage({
+        text: thermerSupported() ? `${label} dibuka di Thermer.` : `${label} terkirim ke printer.`,
+        tone: "ok",
+      });
     } catch (error) {
+      if (error instanceof ThermerNotInstalledError) {
+        setMissingThermer(label);
+        return;
+      }
       const cancelled = error instanceof Error && error.name === "NotFoundError";
       setMessage({
         text: cancelled ? "Pemilihan printer dibatalkan." : `Gagal mencetak: ${error instanceof Error ? error.message : error}`,
@@ -162,6 +171,17 @@ export default function ReceiptDialog({ sale, title, reprint = false, onVoid, on
             <Input id="reason" value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} />
           </Field>
         </ConfirmDialog>
+      )}
+
+      {missingThermer && (
+        <ThermerDialog
+          onRetry={() => {
+            const label = missingThermer;
+            setMissingThermer(null);
+            send(label);
+          }}
+          onClose={() => setMissingThermer(null)}
+        />
       )}
     </AppDialog>
   );

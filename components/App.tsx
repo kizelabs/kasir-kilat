@@ -5,7 +5,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { installTriggerTracking } from "../lib/client/motion";
-import { bluetoothSupported, choosePrinter, printerName } from "../lib/client/printer";
+import { bluetoothSupported, choosePrinter, printerName, ThermerNotInstalledError, thermerSupported } from "../lib/client/printer";
 import * as store from "../lib/client/store";
 import type { Line, MenuItem, Role } from "../lib/types";
 import Cashier from "./Cashier";
@@ -15,6 +15,7 @@ import Login from "./Login";
 import MenuAdmin from "./MenuAdmin";
 import PullToRefresh from "./PullToRefresh";
 import Reports from "./Reports";
+import ThermerDialog from "./ThermerDialog";
 
 const OWNER_TABS = [["kasir", "Kasir"], ["riwayat", "Riwayat"], ["laporan", "Laporan"], ["menu", "Menu"]] as const;
 type Tab = (typeof OWNER_TABS)[number][0];
@@ -33,6 +34,7 @@ export default function App() {
   const [printer, setPrinter] = useState("");
   const [leaving, setLeaving] = useState(false);
   const [showIosInstall, setShowIosInstall] = useState(false);
+  const [showThermerInstall, setShowThermerInstall] = useState(false);
   const [iosStandalone, setIosStandalone] = useState(false);
   const header = useRef<HTMLElement>(null);
 
@@ -136,10 +138,14 @@ export default function App() {
   async function connectPrinter() {
     try {
       await choosePrinter();
-      setPrinter(printerName() || "Printer");
+      if (!thermerSupported()) setPrinter(printerName() || "Printer");
       setNotice("");
     } catch (error) {
-      if (error instanceof Error && error.name !== "NotFoundError") setNotice(error.message);
+      if (error instanceof ThermerNotInstalledError) {
+        setShowThermerInstall(true);
+      } else if (error instanceof Error && error.name !== "NotFoundError") {
+        setNotice(error.message);
+      }
     }
   }
 
@@ -171,6 +177,8 @@ export default function App() {
   }
 
   const btReady = bluetoothSupported();
+  const iosThermer = thermerSupported();
+  const printerReady = btReady || iosThermer;
   const page =
     tab === "riwayat" ? <History onExpired={expired} />
     : tab === "laporan" && role === "owner" ? <Reports onExpired={expired} onChanged={syncNow} />
@@ -230,9 +238,25 @@ export default function App() {
             size="icon-sm"
             className="border-transparent bg-white/15 text-surface-header-foreground focus-visible:outline-surface-header-foreground enabled:hover:bg-white/25 enabled:hover:text-surface-header-foreground"
             onClick={connectPrinter}
-            disabled={!btReady}
-            aria-label={!btReady ? "Bluetooth tidak didukung" : printer ? `Printer terhubung: ${printer}` : "Hubungkan printer"}
-            title={!btReady ? "Bluetooth tidak didukung di browser ini" : printer ? `Printer: ${printer}` : "Hubungkan printer"}
+            disabled={!printerReady}
+            aria-label={
+              !printerReady
+                ? "Bluetooth tidak didukung"
+                : iosThermer
+                  ? "Buka printer Thermer"
+                  : printer
+                    ? `Printer terhubung: ${printer}`
+                    : "Hubungkan printer"
+            }
+            title={
+              !printerReady
+                ? "Bluetooth tidak didukung di browser ini"
+                : iosThermer
+                  ? "Buka Thermer (Bluetooth Print)"
+                  : printer
+                    ? `Printer: ${printer}`
+                    : "Hubungkan printer"
+            }
           >
             <Icon name="printer" className="size-4" />
             {printer && (
@@ -325,6 +349,9 @@ export default function App() {
           onClose={() => setLeaving(false)}
           onConfirm={logout}
         />
+      )}
+      {showThermerInstall && (
+        <ThermerDialog onClose={() => setShowThermerInstall(false)} />
       )}
     </Tabs>
   );

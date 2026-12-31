@@ -1,4 +1,5 @@
 import { escpos, type PrintLine } from "../receipt";
+import { THERMER_SCHEME, thermerPrintUrl } from "../thermer";
 
 // GATT services used by common 58mm BLE receipt printers.
 const SERVICES = [
@@ -10,12 +11,75 @@ const SERVICES = [
   "e7810a71-73ae-499d-8c15-faa9aef0c3f2",
 ];
 const CHUNK = 100;
+const THERMER_DETECT_TIMEOUT_MS = 1600;
 
 let device: any = null;
 let target: any = null;
 
+export class ThermerNotInstalledError extends Error {
+  constructor() {
+    super("Aplikasi Thermer belum terpasang di perangkat ini.");
+    this.name = "ThermerNotInstalledError";
+  }
+}
+
+export const isIosDevice = () =>
+  typeof navigator !== "undefined" &&
+  (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+
 export const bluetoothSupported = () => typeof navigator !== "undefined" && "bluetooth" in navigator;
+export const thermerSupported = () => isIosDevice() && !bluetoothSupported();
 export const printerName = () => (device?.name as string | undefined) ?? "";
+
+function launchThermer(url: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    let leftPage = false;
+    let settled = false;
+
+    const cleanup = () => {
+      window.removeEventListener("pagehide", onLeave);
+      window.removeEventListener("blur", onLeave);
+      document.removeEventListener("visibilitychange", onVisibility);
+      clearTimeout(timer);
+    };
+
+    const onLeave = () => {
+      if (settled) return;
+      leftPage = true;
+      settled = true;
+      cleanup();
+      resolve();
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) onLeave();
+    };
+
+    window.addEventListener("pagehide", onLeave);
+    window.addEventListener("blur", onLeave);
+    document.addEventListener("visibilitychange", onVisibility);
+
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.style.display = "none";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      if (leftPage || document.hidden) resolve();
+      else reject(new ThermerNotInstalledError());
+    }, THERMER_DETECT_TIMEOUT_MS);
+  });
+}
+
+export async function openThermerApp() {
+  await launchThermer(THERMER_SCHEME);
+}
 
 async function findWritable(server: any) {
   for (const service of await server.getPrimaryServices()) {
@@ -33,6 +97,10 @@ async function connect() {
 }
 
 export async function choosePrinter() {
+  if (thermerSupported()) {
+    await openThermerApp();
+    return;
+  }
   if (!bluetoothSupported()) throw new Error("Browser ini tidak mendukung Bluetooth. Gunakan Chrome di Android.");
   device?.gatt?.disconnect();
   target = null;
@@ -42,6 +110,11 @@ export async function choosePrinter() {
 }
 
 export async function print(lines: PrintLine[]) {
+  if (thermerSupported()) {
+    await launchThermer(thermerPrintUrl(lines));
+    return;
+  }
+
   if (!device) await choosePrinter();
   else if (!target) await connect();
   const data = escpos(lines);
