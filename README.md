@@ -1,4 +1,4 @@
-# Kasir JIU DIM SUM
+# Kasir Jiu Dimsum
 
 Aplikasi kasir PWA untuk HP dan tablet Android, dengan cetak nota lewat printer thermal Bluetooth 58mm.
 

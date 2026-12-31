@@ -1,59 +1,147 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { FieldError } from "@/components/ui/field";
 import type { Role } from "../lib/types";
-import { muted, stack } from "./common";
+import { muted, NumericKeypad, stack } from "./common";
+
+const SLOTS = [0, 1, 2, 3, 4, 5] as const;
 
 export default function Login({ note, onLogin }: { note: string; onLogin: (role: Role) => void }) {
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
+  const [errorSeq, setErrorSeq] = useState(0);
   const [busy, setBusy] = useState(false);
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
+  const submitPin = useCallback(async (value: string) => {
+    if (busy || value.length !== 6) return;
     setBusy(true);
     setError("");
     try {
       const response = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pin }),
+        body: JSON.stringify({ pin: value }),
       });
       const body = await response.json().catch(() => ({}));
       if (response.ok) return onLogin(body.role);
       setError(body.error ?? "Server bermasalah. Coba lagi.");
+      setErrorSeq((n) => n + 1);
       setPin("");
     } catch {
       setError("Tidak ada koneksi. Masuk pertama kali butuh internet.");
+      setErrorSeq((n) => n + 1);
     } finally {
       setBusy(false);
     }
+  }, [busy, onLogin]);
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    submitPin(pin);
   }
 
+  const appendDigit = useCallback((digit: string) => {
+    if (busy) return;
+    setError("");
+    setPin((prev) => (prev.length < 6 ? `${prev}${digit}`.slice(0, 6) : prev));
+  }, [busy]);
+
+  const backspace = useCallback(() => {
+    if (busy) return;
+    setError("");
+    setPin((prev) => prev.slice(0, -1));
+  }, [busy]);
+
+  const clear = useCallback(() => {
+    if (busy) return;
+    setError("");
+    setPin("");
+  }, [busy]);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.ctrlKey || e.metaKey || e.altKey || busy) return;
+      if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        appendDigit(e.key);
+      } else if (e.key === "Backspace") {
+        e.preventDefault();
+        backspace();
+      } else if (e.key === "Escape" || e.key === "Delete") {
+        e.preventDefault();
+        clear();
+      } else if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) {
+        if (pin.length === 6) {
+          e.preventDefault();
+          submitPin(pin);
+        }
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [appendDigit, backspace, busy, clear, pin, submitPin]);
+
   return (
-    <main className="mx-auto grid min-h-dvh w-full max-w-[360px] place-content-center gap-4 p-6 text-center">
-      <img className="mx-auto rounded-lg" src="/icon-192.png" width={112} height={112} alt="Logo JIU DIM SUM" />
-      <h1 className="text-2xl leading-tight font-bold">Kasir JIU DIM SUM</h1>
-      {note && <p className={muted}>{note}</p>}
-      <form onSubmit={submit} className={stack}>
-        <Field>
-          <FieldLabel htmlFor="pin" className="self-center">PIN (6 angka)</FieldLabel>
-          <Input
-            id="pin"
-            className="text-center tracking-[0.3em]"
-            type="password"
-            inputMode="numeric"
-            autoComplete="off"
-            autoFocus
-            maxLength={6}
-            value={pin}
-            onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
-          />
-        </Field>
+    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-6 px-6 py-6 text-center">
+      <div className="motion-enter flex flex-col items-center gap-3">
+        <img
+          className="size-16 rounded-xl border border-border shadow-xs"
+          src="/icon-192.png"
+          width={64}
+          height={64}
+          alt="Logo Jiu Dimsum"
+        />
+        <div className="flex flex-col gap-1">
+          <h1 className="text-xl leading-snug font-bold tracking-[-0.015em] text-foreground">Kasir Jiu Dimsum</h1>
+          {note && <p className={muted}>{note}</p>}
+        </div>
+      </div>
+
+      <form onSubmit={submit} className={`${stack} motion-enter w-full`}>
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium text-foreground-secondary">Masukkan PIN 6 angka</span>
+          <div
+            key={errorSeq}
+            role="status"
+            aria-label={`PIN ${pin.length} dari 6 angka terisi`}
+            className={`flex min-h-12 w-full items-center justify-center gap-4 rounded-lg border bg-surface-subtle px-4 transition-colors duration-[var(--duration-fast)] ease-[var(--ease-out)] ${
+              error ? "motion-shake border-destructive bg-destructive-soft" : "border-border"
+            }`}
+          >
+            {SLOTS.map((i) => {
+              const filled = i < pin.length;
+              return (
+                <span
+                  key={i}
+                  aria-hidden="true"
+                  className={`size-3 rounded-full transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] ${
+                    error
+                      ? "bg-destructive/35"
+                      : filled
+                        ? "scale-110 bg-primary"
+                        : "bg-border-strong"
+                  }`}
+                />
+              );
+            })}
+          </div>
+        </div>
+
         <FieldError>{error}</FieldError>
-        <Button type="submit" disabled={busy || pin.length !== 6}>{busy ? "Memeriksa..." : "Masuk"}</Button>
+
+        <NumericKeypad
+          label="Papan angka PIN"
+          empty={pin.length === 0}
+          disabled={busy}
+          onDigit={appendDigit}
+          onBackspace={backspace}
+          onClear={clear}
+        />
+
+        <Button type="submit" disabled={busy || pin.length !== 6}>
+          {busy ? "Memeriksa..." : "Masuk"}
+        </Button>
       </form>
     </main>
   );

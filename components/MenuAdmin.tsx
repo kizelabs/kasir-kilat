@@ -1,4 +1,5 @@
 "use client";
+import { ChevronRightIcon, PlusIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -23,6 +24,7 @@ export default function MenuAdmin({ menu, onSaved, onExpired }: {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const categories = [...new Set(menu.filter((m) => m.kind === "item").map((m) => m.category))];
+  const hiddenCount = menu.filter((m) => !m.active).length;
   const set = (patch: Partial<MenuItem>) => setEditing((item) => item && { ...item, ...patch });
 
   function open(item: MenuItem) {
@@ -88,30 +90,49 @@ export default function MenuAdmin({ menu, onSaved, onExpired }: {
   ];
 
   const checkbox = (id: "hasOptions" | "star" | "active", label: string) => (
-    <Field orientation="horizontal">
+    <Field orientation="horizontal" className="min-h-12 py-2">
       <Checkbox id={id} checked={editing?.[id] ?? false} onCheckedChange={(checked) => set({ [id]: checked })} />
-      <FieldLabel htmlFor={id} className="min-h-11 items-center">{label}</FieldLabel>
+      <FieldLabel htmlFor={id} className="cursor-pointer font-normal text-foreground">{label}</FieldLabel>
     </Field>
   );
 
   return (
-    <div className="mx-auto max-w-[880px] px-4 pb-30">
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-4">
-        <p className={muted}>Ketuk baris untuk mengubah harga atau menyembunyikan menu.</p>
-        <Button onClick={add}>Tambah menu</Button>
+    <div className="mx-auto max-w-4xl px-4 pb-12 tablet:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-4">
+        <p className={muted}>
+          {menu.length} item{hiddenCount > 0 ? ` · ${hiddenCount} disembunyikan` : ""}
+        </p>
+        <Button onClick={add}>
+          <PlusIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+          <span>Tambah menu</span>
+        </Button>
       </div>
+
       {!menu.length && <p className={empty}>Belum ada menu. Tekan Tambah menu untuk membuat yang pertama.</p>}
+
       {groups.filter((g) => g.items.length).map((group) => (
         <section key={group.title}>
           <CategoryHeading>{group.title}</CategoryHeading>
           {group.items.map((item) => (
             <Button key={item.id} variant="row" size="row" onClick={() => open(item)}>
-              <span className={`${rowText} ${item.active ? "" : "text-muted-foreground line-through"}`}>
-                {itemName(item)} <span className={muted}>{item.detail}</span>
+              <span className={`${rowText} ${item.active ? "" : "text-muted-foreground"}`}>
+                <span className={item.active ? "font-medium text-foreground" : "line-through"}>
+                  {itemName(item)}
+                </span>
+                {item.detail && <span className={`${muted} ml-1`}>{item.detail}</span>}
                 {item.star && <Star />}
               </span>
-              {!item.active && <span className={muted}>Disembunyikan</span>}
-              {(item.kind === "item" || item.kind === "addon") && <span className={price}>{rupiah(item.price)}</span>}
+              <span className="inline-flex shrink-0 items-center gap-2">
+                {!item.active && (
+                  <span className="inline-flex h-6 items-center rounded-sm bg-surface-muted px-2 text-xs font-medium text-muted-foreground">
+                    Disembunyikan
+                  </span>
+                )}
+                {(item.kind === "item" || item.kind === "addon") && (
+                  <span className={item.active ? price : `${price} text-muted-foreground`}>{rupiah(item.price)}</span>
+                )}
+                <ChevronRightIcon className="size-4 text-muted-foreground" strokeWidth={2} aria-hidden="true" />
+              </span>
             </Button>
           ))}
         </section>
@@ -129,7 +150,13 @@ export default function MenuAdmin({ menu, onSaved, onExpired }: {
             {editing.kind === "item" && (
               <Field>
                 <FieldLabel htmlFor="category">Kategori</FieldLabel>
-                <Input id="category" list="categories" value={editing.category} maxLength={40} onChange={(e) => set({ category: e.target.value })} />
+                <Input
+                  id="category"
+                  list="categories"
+                  value={editing.category}
+                  maxLength={40}
+                  onChange={(e) => set({ category: e.target.value })}
+                />
                 <datalist id="categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
               </Field>
             )}
@@ -138,27 +165,41 @@ export default function MenuAdmin({ menu, onSaved, onExpired }: {
               <Input id="name" value={editing.name} maxLength={60} onChange={(e) => set({ name: e.target.value })} />
             </Field>
             {editing.kind === "item" && (
-              <Field>
-                <FieldLabel htmlFor="variant">Varian (opsional), misalnya &quot;Kuah Keju&quot;</FieldLabel>
-                <Input id="variant" value={editing.variant} maxLength={30} onChange={(e) => set({ variant: e.target.value })} />
-              </Field>
-            )}
-            {editing.kind === "item" && (
-              <Field>
-                <FieldLabel htmlFor="detail">Keterangan, misalnya &quot;isi 5 pcs&quot;</FieldLabel>
-                <Input id="detail" value={editing.detail} maxLength={30} onChange={(e) => set({ detail: e.target.value })} />
-              </Field>
+              <div className="grid grid-cols-1 gap-4 tablet:grid-cols-2">
+                <Field>
+                  <FieldLabel htmlFor="variant">Varian</FieldLabel>
+                  <Input
+                    id="variant"
+                    value={editing.variant}
+                    placeholder="Contoh: Kuah Keju"
+                    maxLength={30}
+                    onChange={(e) => set({ variant: e.target.value })}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="detail">Keterangan</FieldLabel>
+                  <Input
+                    id="detail"
+                    value={editing.detail}
+                    placeholder="Contoh: isi 5 pcs"
+                    maxLength={30}
+                    onChange={(e) => set({ detail: e.target.value })}
+                  />
+                </Field>
+              </div>
             )}
             {(editing.kind === "item" || editing.kind === "addon") && (
-              <MoneyInput label="Harga (Rp)" value={editing.price} onChange={(value) => set({ price: value })} />
+              <MoneyInput label="Harga" value={editing.price} onChange={(value) => set({ price: value })} />
             )}
-            {editing.kind === "item" && (
-              <>
-                {checkbox("hasOptions", "Bisa pilih saus, topping, dan tambahan")}
-                {checkbox("star", "Tandai favorit")}
-              </>
-            )}
-            {checkbox("active", "Tampilkan di kasir")}
+            <div className="divide-y divide-border rounded-lg border border-border bg-surface-subtle px-3">
+              {editing.kind === "item" && (
+                <>
+                  {checkbox("hasOptions", "Bisa pilih saus, topping, dan tambahan")}
+                  {checkbox("star", "Tandai favorit")}
+                </>
+              )}
+              {checkbox("active", "Tampilkan di kasir")}
+            </div>
             <FieldError>{error}</FieldError>
             <Button type="submit" disabled={busy}>{busy ? "Menyimpan..." : "Simpan menu"}</Button>
           </form>

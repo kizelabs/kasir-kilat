@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Kasir JIU DIM SUM",
-    short_name: "Kasir JIU",
+    name: "Kasir Jiu Dimsum",
+    short_name: "Kasir Jiu",
     start_url: "/",
     display: "standalone",
     lang: "id",

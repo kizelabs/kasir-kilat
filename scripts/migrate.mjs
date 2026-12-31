@@ -64,11 +64,12 @@ const menu = [
   ["Dim Sum", "Mix Gyoza Wonton", "", true, [["isi 5 pcs", 20000, true]]],
   ["Dim Sum", "3 Dimsum + 2 Gyoza", "", true, [["isi 5 pcs", 25000, true]]],
   ["Dim Sum", "3 Dimsum + 2 Wonton", "", true, [["isi 5 pcs", 25000]]],
+  ["Dim Sum", "Mie", "Kering Chili Oil", false, [["", 18000]]],
+  ["Dim Sum", "Mie", "Kuah Creamy Keju", false, [["", 20000, true]]],
   ["Side Dish", "Tortilla Cheese Sandwich", "", false, [["", 15000]]],
   ["Side Dish", "Chicken Roll", "", false, [["", 20000]]],
-  ["Nasi & Mie", "Siomay Rice Box", "", false, [["", 23000]]],
-  ["Nasi & Mie", "Mie", "Kering Chili Oil", false, [["", 18000]]],
-  ["Nasi & Mie", "Mie", "Kuah Creamy Keju", false, [["", 20000, true]]],
+  ["Minuman", "Air Mineral", "", false, [["", 5000]]],
+  ["Minuman", "Es Batu Cup", "", false, [["", 2000]]],
 ];
 
 const extras = [

@@ -1,13 +1,15 @@
 "use client";
+import { AlertCircleIcon, PrinterIcon } from "lucide-react";
 import { useState } from "react";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { rupiah } from "../lib/calc";
 import { print } from "../lib/client/printer";
 import { kitchenLines, receiptLines } from "../lib/receipt";
 import type { Sale } from "../lib/types";
-import { AppDialog, ConfirmDialog, muted } from "./common";
+import { AppDialog, ConfirmDialog } from "./common";
 
 export default function ReceiptDialog({ sale, title, reprint = false, onVoid, onClose }: {
   sale: Sale;
@@ -17,20 +19,23 @@ export default function ReceiptDialog({ sale, title, reprint = false, onVoid, on
   onClose: () => void;
 }) {
   const [busy, setBusy] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<{ text: string; tone: "ok" | "err" | "info" } | null>(null);
   const [voiding, setVoiding] = useState(false);
   const [reason, setReason] = useState("");
   const lines = receiptLines(sale, reprint);
 
   async function send(label: "Nota" | "Tiket dapur") {
     setBusy(label);
-    setMessage("");
+    setMessage(null);
     try {
       await print(label === "Nota" ? lines : kitchenLines(sale, reprint));
-      setMessage(`${label} terkirim ke printer.`);
+      setMessage({ text: `${label} terkirim ke printer.`, tone: "ok" });
     } catch (error) {
       const cancelled = error instanceof Error && error.name === "NotFoundError";
-      setMessage(cancelled ? "Pemilihan printer dibatalkan." : `Gagal mencetak: ${error instanceof Error ? error.message : error}`);
+      setMessage({
+        text: cancelled ? "Pemilihan printer dibatalkan." : `Gagal mencetak: ${error instanceof Error ? error.message : error}`,
+        tone: cancelled ? "info" : "err",
+      });
     } finally {
       setBusy("");
     }
@@ -42,31 +47,73 @@ export default function ReceiptDialog({ sale, title, reprint = false, onVoid, on
       onClose={onClose}
       footer={
         <>
-          <p role="status" className={muted}>{message}</p>
-          <div className="grid grid-cols-2 gap-2">
-            <Button disabled={!!busy} onClick={() => send("Nota")}>{busy === "Nota" ? "Mencetak..." : "Cetak nota"}</Button>
-            <Button variant="outline" disabled={!!busy} onClick={() => send("Tiket dapur")}>
-              {busy === "Tiket dapur" ? "Mencetak..." : "Cetak dapur"}
+          {message && (
+            <p
+              role="status"
+              className={`motion-enter text-xs font-medium ${
+                message.tone === "ok"
+                  ? "text-success"
+                  : message.tone === "err"
+                    ? "text-destructive"
+                    : "text-muted-foreground"
+              }`}
+            >
+              {message.text}
+            </p>
+          )}
+          <div className="grid grid-cols-2 gap-3">
+            <Button disabled={!!busy} onClick={() => send("Nota")}>
+              <PrinterIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+              <span>{busy === "Nota" ? "Mencetak..." : "Cetak nota"}</span>
+            </Button>
+            <Button variant="secondary" disabled={!!busy} onClick={() => send("Tiket dapur")}>
+              <PrinterIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+              <span>{busy === "Tiket dapur" ? "Mencetak..." : "Cetak dapur"}</span>
             </Button>
           </div>
         </>
       }
     >
-      <p className="text-center">
-        Nomor panggilan
-        <strong className="block text-6xl leading-tight text-primary tabular-nums">{sale.queue}</strong>
-      </p>
-      <div className="mx-auto w-[32ch] max-w-full overflow-x-auto py-3 font-mono text-[13px] leading-[1.45] whitespace-pre">
+      <div className="motion-pop rounded-lg border border-primary-border bg-primary-soft px-4 py-4 text-center">
+        <span className="text-xs font-medium text-foreground-secondary">Nomor panggilan</span>
+        <strong className="mt-1 block text-5xl leading-none font-bold tracking-tight text-primary tabular-nums">
+          {sale.queue}
+        </strong>
+      </div>
+
+      <div className="mx-auto w-fit max-w-full overflow-x-auto rounded-lg border border-border bg-surface-subtle px-4 py-4 font-mono text-xs leading-[1.45] whitespace-pre shadow-xs">
         {lines.map((line, i) => (
-          <div key={i} className={[line.center && "text-center", line.bold && "font-bold", line.big && "text-[17px]", line.huge && "text-3xl"].filter(Boolean).join(" ")}>
+          <div
+            key={i}
+            className={[
+              line.center && "text-center",
+              line.bold && "font-bold",
+              line.big && "text-sm",
+              line.huge && "text-2xl leading-tight",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+          >
             {line.text}
           </div>
         ))}
       </div>
-      {sale.voidedAt && <p className="font-semibold text-destructive">Dibatalkan: {sale.voidReason}</p>}
-      {onVoid && !sale.voidedAt && (
-        <Button variant="outline" onClick={() => setVoiding(true)}>Batalkan transaksi ini</Button>
+
+      {sale.voidedAt && (
+        <Alert variant="destructive">
+          <AlertCircleIcon className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+          <span className="text-sm font-medium">Dibatalkan: {sale.voidReason}</span>
+        </Alert>
       )}
+
+      {onVoid && !sale.voidedAt && (
+        <div className="border-t border-border pt-3 text-center">
+          <Button variant="destructive-ghost" size="sm" onClick={() => setVoiding(true)}>
+            Batalkan transaksi ini
+          </Button>
+        </div>
+      )}
+
       {voiding && (
         <ConfirmDialog
           title="Batalkan transaksi ini?"

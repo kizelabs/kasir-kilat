@@ -6,7 +6,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { lineTotal, rupiah } from "../lib/calc";
 import { lineOf, type Product } from "../lib/menu";
 import type { Line, MenuItem } from "../lib/types";
-import { AppDialog, between, Choices, muted, row, Star, Stepper } from "./common";
+import { AppDialog, between, caption, Choices, price, Star, Stepper } from "./common";
 
 export default function OptionsDialog({ product, menu, onAdd, onClose }: {
   product: Product;
@@ -39,10 +39,13 @@ export default function OptionsDialog({ product, menu, onAdd, onClose }: {
     setExtra({});
   }
 
-  const group = (title: string, kind: MenuItem["kind"], picked: string[], set: (v: string[]) => void) =>
+  const group = (title: string, hint: string, kind: MenuItem["kind"], picked: string[], set: (v: string[]) => void) =>
     of(kind).length > 0 && (
       <FieldSet>
-        <FieldLegend className="font-bold">{title}</FieldLegend>
+        <div className={between}>
+          <FieldLegend className="mb-0">{title}</FieldLegend>
+          <span className={caption}>{hint}</span>
+        </div>
         <ToggleGroup multiple className="flex-wrap" value={picked} onValueChange={(next) => set([...next])}>
           {of(kind).map((m) => (
             <ToggleGroupItem key={m.id} value={m.name}>{m.name}</ToggleGroupItem>
@@ -57,31 +60,40 @@ export default function OptionsDialog({ product, menu, onAdd, onClose }: {
       onClose={onClose}
       footer={
         <>
-          <div className={between}>
-            <span>Jumlah porsi</span>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-medium text-foreground-secondary">Jumlah porsi</span>
             <Stepper label="porsi" value={qty} min={1} max={999} onChange={setQty} />
           </div>
-          <Button disabled={!line} onClick={() => line && onAdd(line)}>
-            {line ? `Tambah ke pesanan, ${rupiah(lineTotal(line))}` : variant === undefined ? "Pilih varian dulu" : "Pilih isi dulu"}
+          <Button className="w-full" disabled={!line} onClick={() => line && onAdd(line)}>
+            {line ? (
+              <span className="inline-flex w-full items-center justify-between gap-2">
+                <span>Tambah ke pesanan</span>
+                <span className="tabular-nums">{rupiah(lineTotal(line))}</span>
+              </span>
+            ) : variant === undefined ? (
+              "Pilih varian dulu"
+            ) : (
+              "Pilih isi dulu"
+            )}
           </Button>
         </>
       }
     >
       {variants.length > 1 && (
         <FieldSet>
-          <FieldLegend className="font-bold">Varian</FieldLegend>
+          <FieldLegend>Varian</FieldLegend>
           <Choices label="Varian" value={variant} options={variants.map((v) => [v, v || "Biasa"] as const)} onChange={chooseVariant} />
         </FieldSet>
       )}
       {portions.length > 1 && (
-        <FieldSet>
-          <FieldLegend className="font-bold">Isi</FieldLegend>
+        <FieldSet className="motion-enter">
+          <FieldLegend>Isi</FieldLegend>
           <Choices
             label="Isi per porsi"
             value={item?.id}
             options={portions.map((r) => [
               r.id,
-              <span key={r.id} className="tabular-nums">
+              <span key={r.id} className="inline-flex items-center tabular-nums">
                 {r.detail} · {rupiah(r.price)}
                 {r.star && <Star />}
               </span>,
@@ -91,27 +103,35 @@ export default function OptionsDialog({ product, menu, onAdd, onClose }: {
         </FieldSet>
       )}
       {portions.length === 1 && (
-        <p className={between}>
-          <span>{portions[0].detail}</span>
-          <strong className="tabular-nums">{rupiah(portions[0].price)}</strong>
-        </p>
+        <div className={`${between} motion-enter rounded-lg border border-border bg-surface-subtle px-4 py-3`}>
+          <span className="text-sm font-medium text-foreground-secondary">{portions[0].detail || "Standar"}</span>
+          <strong className={price}>{rupiah(portions[0].price)}</strong>
+        </div>
       )}
       {withOptions && (
-        <>
-          {group("Saus (gratis, boleh campur)", "sauce", sauces, setSauces)}
-          {group("Topping (gratis)", "topping", toppings, setToppings)}
+        <div className="motion-enter flex flex-col gap-4">
+          {group("Saus", "Gratis, boleh campur", "sauce", sauces, setSauces)}
+          {group("Topping", "Gratis", "topping", toppings, setToppings)}
           {of("addon").length > 0 && (
-            <div>
-              <h3 className="font-bold">Tambahan per porsi</h3>
-              {of("addon").map((m) => (
-                <div key={m.id} className={row}>
-                  <span className="min-w-0 flex-1">{m.name} <span className={muted}>{rupiah(m.price)}</span></span>
-                  <Stepper label={m.name} value={extra[m.id] ?? 0} onChange={(n) => setExtra({ ...extra, [m.id]: n })} />
-                </div>
-              ))}
+            <div className="flex flex-col gap-2">
+              <div className={between}>
+                <h3 className="text-sm font-semibold text-foreground">Tambahan</h3>
+                <span className={caption}>Per porsi</span>
+              </div>
+              <div className="rounded-lg border border-border bg-surface-subtle px-3">
+                {of("addon").map((m) => (
+                  <div key={m.id} className="flex min-h-12 items-center justify-between gap-3 border-b border-border py-2 last:border-b-0">
+                    <div className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium text-foreground">{m.name}</span>
+                      <span className={`${caption} tabular-nums`}>+{rupiah(m.price)}</span>
+                    </div>
+                    <Stepper label={m.name} value={extra[m.id] ?? 0} onChange={(n) => setExtra({ ...extra, [m.id]: n })} />
+                  </div>
+                ))}
+              </div>
             </div>
           )}
-        </>
+        </div>
       )}
     </AppDialog>
   );

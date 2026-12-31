@@ -1,15 +1,16 @@
 "use client";
+import { AlertCircleIcon, ChevronRightIcon, DownloadIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import writeExcelFile from "write-excel-file/browser";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { getSales, saveSale } from "../lib/client/store";
 import { rupiah } from "../lib/calc";
+import { getSales, saveSale } from "../lib/client/store";
 import { HEADERS, sheetData, summarize } from "../lib/report";
 import type { Sale } from "../lib/types";
-import { between, CategoryHeading, Choices, empty, muted, price, row, rowText, wrap } from "./common";
+import { caption, CategoryHeading, Choices, empty, muted, price, row, rowText } from "./common";
 import ReceiptDialog from "./ReceiptDialog";
 
 const day = (date: Date) =>
@@ -97,58 +98,93 @@ export default function Reports({ onExpired, onChanged }: { onExpired: () => voi
   const preset = presets.find(([, , start]) => from === start && to === daysAgo(0))?.[0];
 
   return (
-    <div className="mx-auto max-w-[880px] px-4 pb-30">
-      <div className="flex flex-wrap items-end justify-between gap-2 pt-4">
-        <Choices
-          label="Rentang laporan"
-          size="sm"
-          value={preset}
-          options={presets.map(([id, label]) => [id, label] as const)}
-          onChange={(id) => range(presets.find((p) => p[0] === id)![2])}
-        />
-        <div className={wrap}>
-          <Field className="w-auto">
+    <div className="mx-auto max-w-4xl px-4 pb-12 tablet:px-6">
+      <div className="flex flex-col gap-4 border-b border-border py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Choices
+            label="Rentang laporan"
+            size="sm"
+            value={preset}
+            options={presets.map(([id, label]) => [id, label] as const)}
+            onChange={(id) => range(presets.find((p) => p[0] === id)![2])}
+          />
+          <Button variant="secondary" size="sm" disabled={!sales?.length} onClick={exportExcel}>
+            <DownloadIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+            <span>Unduh Excel</span>
+          </Button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 tablet:max-w-md">
+          <Field>
             <FieldLabel htmlFor="from">Dari</FieldLabel>
             <Input id="from" type="date" value={from} max={to} onChange={(e) => e.target.value && range(e.target.value, to)} />
           </Field>
-          <Field className="w-auto">
+          <Field>
             <FieldLabel htmlFor="to">Sampai</FieldLabel>
             <Input id="to" type="date" value={to} min={from} onChange={(e) => e.target.value && range(from, e.target.value)} />
           </Field>
         </div>
       </div>
 
-      {note && <Alert variant="destructive" className="mt-3">{note}</Alert>}
+      {note && (
+        <Alert variant="warning" className="mt-4">
+          <AlertCircleIcon className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+          <span>{note}</span>
+        </Alert>
+      )}
+
       {!sales ? (
         <p className={empty}>Memuat laporan...</p>
       ) : !sales.length ? (
         <p className={empty}>Belum ada transaksi pada rentang ini.</p>
       ) : (
-        <>
-          <section className="grid gap-1 border-b-3 border-foreground py-4">
-            <span>Omzet</span>
-            <span className="text-4xl leading-[1.15] font-bold text-primary tabular-nums">{rupiah(report.revenue)}</span>
-            <span>{report.count} transaksi selesai{report.voided > 0 && `, ${report.voided} dibatalkan`}</span>
-            <div className={between}><span>Tunai</span><strong className="tabular-nums">{rupiah(report.cash)}</strong></div>
-            <div className={between}><span>QRIS</span><strong className="tabular-nums">{rupiah(report.qris)}</strong></div>
-            <div className={between}><span>Total diskon</span><strong className="tabular-nums">{rupiah(report.discount)}</strong></div>
+        <div className="motion-enter">
+          <section className="mt-6 overflow-hidden rounded-xl border border-border bg-surface-subtle shadow-xs">
+            <div className="border-b border-border bg-background p-6">
+              <span className="text-sm font-medium text-muted-foreground">Omzet</span>
+              <span className="mt-1 block text-4xl leading-[1.1] font-bold tracking-[-0.025em] text-primary tabular-nums">
+                {rupiah(report.revenue)}
+              </span>
+              <p className="mt-2 text-sm text-foreground-secondary">
+                {report.count} transaksi selesai
+                {report.voided > 0 && (
+                  <span className="text-muted-foreground">, {report.voided} dibatalkan</span>
+                )}
+              </p>
+            </div>
+            <div className="grid grid-cols-3 divide-x divide-border">
+              <div className="flex flex-col gap-1 p-4">
+                <span className={caption}>Tunai</span>
+                <strong className="text-sm font-semibold tabular-nums text-foreground">{rupiah(report.cash)}</strong>
+              </div>
+              <div className="flex flex-col gap-1 p-4">
+                <span className={caption}>QRIS</span>
+                <strong className="text-sm font-semibold tabular-nums text-foreground">{rupiah(report.qris)}</strong>
+              </div>
+              <div className="flex flex-col gap-1 p-4">
+                <span className={caption}>Diskon</span>
+                <strong className="text-sm font-semibold tabular-nums text-foreground">{rupiah(report.discount)}</strong>
+              </div>
+            </div>
           </section>
-          <div className="pt-3">
-            <Button variant="outline" onClick={exportExcel}>Unduh Excel</Button>
-          </div>
 
           {perDay.size > 1 && (
             <section>
               <CategoryHeading>Per Hari</CategoryHeading>
-              {[...perDay].map(([key, list]) => (
-                <div key={key} className={row}>
-                  <span className="min-w-0 flex-1">
-                    {new Date(`${key}T00:00:00`).toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short" })}
-                    <span className={muted}> {summarize(list).count} transaksi</span>
-                  </span>
-                  <span className={price}>{rupiah(summarize(list).revenue)}</span>
-                </div>
-              ))}
+              {[...perDay].map(([key, list]) => {
+                const daySummary = summarize(list);
+                return (
+                  <div key={key} className={row}>
+                    <span className="min-w-0 flex-1">
+                      <span className="font-medium text-foreground">
+                        {new Date(`${key}T00:00:00`).toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short" })}
+                      </span>
+                      <span className={`${muted} ml-2`}>{daySummary.count} transaksi</span>
+                    </span>
+                    <span className={price}>{rupiah(daySummary.revenue)}</span>
+                  </div>
+                );
+              })}
             </section>
           )}
 
@@ -157,7 +193,11 @@ export default function Reports({ onExpired, onChanged }: { onExpired: () => voi
               <CategoryHeading>Menu Terlaris</CategoryHeading>
               {report.best.slice(0, 10).map((item, i) => (
                 <div key={i} className={row}>
-                  <span className={rowText}><strong>{item.qty}x</strong> {item.name}</span>
+                  <span className="w-6 shrink-0 text-xs font-semibold text-muted-foreground tabular-nums">{i + 1}.</span>
+                  <span className={rowText}>
+                    <span className="font-medium text-foreground">{item.name}</span>
+                    <span className={`${caption} ml-2 tabular-nums`}>{item.qty}x</span>
+                  </span>
                   <span className={price}>{rupiah(item.total)}</span>
                 </div>
               ))}
@@ -169,25 +209,37 @@ export default function Reports({ onExpired, onChanged }: { onExpired: () => voi
             {sales.slice(0, shown).map((s) => (
               <Button key={s.id} variant="row" size="row" onClick={() => setSelected(s)}>
                 <span className={rowText}>
-                  <strong className="tabular-nums">Panggilan {s.queue}</strong>
-                  <span className={`${muted} tabular-nums`}> {s.number}</span>
-                  {s.voidedAt && <span className="font-semibold text-destructive"> Batal</span>}
-                  <br />
-                  <span className={muted}>
-                    {new Date(s.createdAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })},{" "}
-                    {s.method === "cash" ? "Tunai" : "QRIS"}{s.customer && `, ${s.customer}`}
+                  <span className="inline-flex flex-wrap items-center gap-2">
+                    <strong className="font-semibold text-foreground tabular-nums">Panggilan {s.queue}</strong>
+                    <span className={`${caption} tabular-nums`}>{s.number}</span>
+                    {s.voidedAt && (
+                      <span className="inline-flex h-6 items-center rounded-sm bg-destructive-soft px-2 text-xs font-semibold text-destructive">
+                        Batal
+                      </span>
+                    )}
+                  </span>
+                  <span className={`${caption} mt-1 block`}>
+                    {new Date(s.createdAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
+                    {" · "}
+                    {s.method === "cash" ? "Tunai" : "QRIS"}
+                    {s.customer && ` · ${s.customer}`}
                   </span>
                 </span>
-                <span className={s.voidedAt ? `${price} text-muted-foreground line-through` : price}>{rupiah(s.total)}</span>
+                <span className="inline-flex shrink-0 items-center gap-1">
+                  <span className={s.voidedAt ? `${price} text-muted-foreground line-through` : price}>
+                    {rupiah(s.total)}
+                  </span>
+                  <ChevronRightIcon className="size-4 text-muted-foreground" strokeWidth={2} aria-hidden="true" />
+                </span>
               </Button>
             ))}
             {sales.length > shown && (
-              <Button variant="outline" className="mt-3 w-full" onClick={() => setShown(shown + PAGE)}>
+              <Button variant="secondary" className="mt-4 w-full" onClick={() => setShown(shown + PAGE)}>
                 Tampilkan {Math.min(PAGE, sales.length - shown)} transaksi lagi
               </Button>
             )}
           </section>
-        </>
+        </div>
       )}
 
       {selected && (

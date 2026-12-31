@@ -1,4 +1,5 @@
 "use client";
+import { LogOutIcon, PrinterIcon, RefreshCwIcon, WifiOffIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -139,6 +140,7 @@ export default function App() {
   if (!ready) return <p className={empty}>Membuka kasir...</p>;
   if (!role) return <Login note={note} onLogin={(next) => { setNote(""); changeRole(next); }} />;
 
+  const btReady = bluetoothSupported();
   const page =
     tab === "laporan" && role === "owner" ? <Reports onExpired={expired} onChanged={syncNow} />
     : tab === "menu" && role === "owner" ? <MenuAdmin menu={menu} onSaved={loadMenu} onExpired={expired} />
@@ -146,30 +148,60 @@ export default function App() {
 
   return (
     <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
-      <header className="sticky top-0 z-2 border-b border-border bg-background px-3 pt-[env(safe-area-inset-top)]" ref={header}>
-        <div className="flex min-h-14 flex-wrap items-center gap-2">
-          <h1 className="mr-auto text-base font-bold text-primary">JIU DIM SUM</h1>
-          <Button variant="outline" size="sm" onClick={connectPrinter} disabled={!bluetoothSupported()}>
-            {!bluetoothSupported() ? "Bluetooth tidak didukung" : printer ? `Printer: ${printer}` : "Hubungkan printer"}
+      <header
+        className="sticky top-0 z-20 border-b border-border bg-background/95 pt-[env(safe-area-inset-top)] shadow-xs"
+        ref={header}
+      >
+        <div className="flex min-h-12 items-center gap-1 px-4 py-2">
+          <h1 className="mr-auto text-base font-bold tracking-[-0.01em] whitespace-nowrap text-primary">Kasir Jiu Dimsum</h1>
+          <Button
+            variant={btReady ? "secondary" : "ghost"}
+            size="sm"
+            className="min-w-0 shrink px-2"
+            onClick={connectPrinter}
+            disabled={!btReady}
+            title={!btReady ? "Bluetooth tidak didukung di browser ini" : undefined}
+          >
+            <PrinterIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+            {printer && <span className="size-2 rounded-full bg-success" aria-hidden="true" />}
+            <span className="max-w-32 truncate">
+              {!btReady ? "Bluetooth off" : printer ? printer : "Printer"}
+            </span>
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setLeaving(true)} disabled={!online}>Keluar</Button>
+          <Button variant="ghost" size="sm" className="px-2" onClick={() => setLeaving(true)} disabled={!online}>
+            <LogOutIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+            <span>Keluar</span>
+          </Button>
         </div>
         {role === "owner" && (
-          <TabsList aria-label="Halaman">
-            {TABS.map(([id, label]) => (
-              <TabsTrigger key={id} value={id}>{label}</TabsTrigger>
-            ))}
-          </TabsList>
+          <div className="px-4">
+            <TabsList aria-label="Halaman">
+              {TABS.map(([id, label]) => (
+                <TabsTrigger key={id} value={id}>{label}</TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
         )}
       </header>
       {(!online || pending > 0 || notice) && (
-        <Alert role="status" className="flex flex-wrap items-center gap-2 rounded-none border-0 bg-primary-soft px-3 py-1.5 text-[13px]">
-          <span>
+        <Alert
+          role="status"
+          variant={notice ? "destructive" : "warning"}
+          className="rounded-none border-x-0 border-t-0 px-4 py-2 text-xs font-medium"
+        >
+          {!online ? (
+            <WifiOffIcon className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+          ) : (
+            <RefreshCwIcon className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+          )}
+          <span className="flex-1">
             {!online && "Offline. "}
-            {pending > 0 && `${pending} transaksi tersimpan di perangkat, belum terkirim. `}
+            {pending > 0 && `${pending} transaksi belum terkirim. `}
             {notice}
           </span>
-          {online && pending > 0 && <Button variant="outline" size="sm" onClick={syncNow}>Kirim sekarang</Button>}
+          {online && pending > 0 && (
+            <Button variant="outline" size="sm" onClick={syncNow}>Kirim</Button>
+          )}
         </Alert>
       )}
       <main>{role === "owner" ? <TabsContent value={tab}>{page}</TabsContent> : page}</main>
