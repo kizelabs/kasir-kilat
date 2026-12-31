@@ -29,7 +29,7 @@ export const muted = "text-sm text-muted-foreground";
 export const caption = "text-xs text-muted-foreground";
 export const empty = "motion-fade py-12 text-center text-sm text-muted-foreground";
 export const between = "flex items-baseline justify-between gap-3";
-export const grandTotal = "flex items-baseline justify-between gap-3 text-xl font-bold tracking-[-0.015em] text-primary";
+export const grandTotal = "flex items-baseline justify-between gap-3 text-xl font-bold tracking-[-0.015em] text-foreground";
 export const row = "flex min-h-12 w-full items-center gap-3 border-b border-border px-3 py-3 text-left last:border-b-0 transition-colors duration-[var(--duration-instant)] ease-[var(--ease-out)]";
 export const rowText = "min-w-0 flex-1 wrap-anywhere whitespace-normal";
 export const price = "text-sm font-semibold whitespace-nowrap tabular-nums text-foreground";
@@ -39,7 +39,7 @@ export function CategoryHeading({ id, children }: { id?: string; children: React
   return (
     <h2
       id={id}
-      className="scroll-mt-36 border-b-2 border-primary pt-6 pb-2 font-marker text-2xl leading-tight tracking-[0.01em] text-foreground"
+      className="scroll-mt-36 border-b-2 border-border-strong pt-6 pb-2 font-marker text-2xl leading-tight tracking-[0.01em] text-foreground"
     >
       {children}
     </h2>
@@ -50,7 +50,7 @@ export function Star() {
   return (
     <Icon
       name="star"
-      className="ml-1 inline-block size-4 -translate-y-px fill-primary text-primary"
+      className="ml-1 inline-block size-4 -translate-y-px fill-foreground-secondary text-foreground-secondary"
       role="img"
       aria-label="Menu favorit"
     />

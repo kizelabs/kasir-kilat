@@ -191,7 +191,7 @@ export default function MenuAdmin({ menu, onSaved, onExpired }: {
       {groups.filter((g) => g.items.length).map((group) => (
         <section key={group.title}>
           {group.deletableCategory ? (
-            <div className="flex items-end justify-between gap-3 border-b-2 border-primary pt-6 pb-2">
+            <div className="flex items-end justify-between gap-3 border-b-2 border-border-strong pt-6 pb-2">
               <h2 className="font-marker text-2xl leading-tight tracking-[0.01em] text-foreground">
                 {group.title}
               </h2>

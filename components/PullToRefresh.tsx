@@ -166,7 +166,7 @@ export default function PullToRefresh({
         >
           <Icon
             name="refresh-cw"
-            className={`size-4 shrink-0 text-primary ${reloading ? "animate-spin" : ""}`}
+            className={`size-4 shrink-0 text-foreground ${reloading ? "animate-spin" : ""}`}
             style={reloading ? undefined : { transform: `rotate(${Math.round(progress * 180)}deg)` }}
           />
           <span className="whitespace-nowrap">

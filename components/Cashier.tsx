@@ -46,6 +46,8 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const openPayAfterCartClose = useRef(false);
   const menuListRef = useRef<HTMLDivElement | null>(null);
+  const cashierRootRef = useRef<HTMLDivElement | null>(null);
+  const cartBarRef = useRef<HTMLDivElement | null>(null);
   const flipSnapshotRef = useRef<FlipSnapshot | null>(null);
   const flipAnimsRef = useRef<Animation[]>([]);
 
@@ -139,9 +141,23 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
     for (const anim of flipAnimsRef.current) anim.cancel();
   }, []);
 
+  useEffect(() => {
+    const bar = cartBarRef.current;
+    const root = cashierRootRef.current;
+    if (!bar || !root || typeof ResizeObserver === "undefined") return;
+    const update = () => {
+      const h = Math.ceil(bar.getBoundingClientRect().height);
+      if (h > 0) root.style.setProperty("--bawah", `${h}px`);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div className="tablet:grid tablet:grid-cols-[minmax(0,1fr)_384px]">
-      <div className="min-w-0 px-4 pb-24 tablet:px-6 tablet:pb-12">
+    <div ref={cashierRootRef} className="tablet:grid tablet:grid-cols-[minmax(0,1fr)_384px]">
+      <div className="min-w-0 px-4 pb-[calc(var(--bawah,74px_+_env(safe-area-inset-bottom))_+_32px)] tablet:px-6 tablet:pb-12">
         {!products.length && (
           <div className={`${empty} flex flex-col items-center gap-4`}>
             <p>{menuError || "Memuat menu..."}</p>
@@ -289,7 +305,7 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
           key={toast.id}
           role="status"
           aria-live="polite"
-          className="motion-toast pointer-events-none fixed left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full bg-foreground px-4 py-2 text-xs font-semibold text-card shadow-sm bottom-[calc(84px+env(safe-area-inset-bottom))] tablet:bottom-6"
+          className="motion-toast pointer-events-none fixed left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full bg-foreground px-4 py-2 text-xs font-semibold text-card shadow-sm bottom-[calc(var(--bawah,74px_+_env(safe-area-inset-bottom))_+_12px)] tablet:bottom-6"
         >
           <Icon name="check" className="size-4 text-success-border" strokeWidth={2.5} />
           <span className="max-w-64 truncate">{toast.text}</span>
@@ -297,6 +313,7 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
       )}
 
       <div
+        ref={cartBarRef}
         data-visible={count > 0}
         aria-hidden={count === 0}
         className="motion-bar fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-sm tablet:hidden"

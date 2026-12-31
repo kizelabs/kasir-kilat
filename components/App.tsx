@@ -346,7 +346,7 @@ export default function App() {
           role="status"
           className="motion-enter flex items-center gap-2 border-b border-border bg-surface-subtle px-4 py-2 text-xs text-foreground-secondary"
         >
-          <Icon name="share" className="size-4 shrink-0 text-primary" />
+          <Icon name="share" className="size-4 shrink-0 text-foreground-secondary" />
           <span className="flex-1">
             Pasang di iPhone/iPad: ketuk <strong className="font-semibold text-foreground">Bagikan</strong> lalu pilih{" "}
             <strong className="font-semibold text-foreground">Tambah ke Layar Utama</strong>.

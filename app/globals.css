@@ -13,10 +13,10 @@
   --radius-xl: 16px;
   --radius-full: 9999px;
 
-  /* 60 / 30 / 10 Surface & Ink Palette
-   * 60% Dominant:  Warm Parchment (#f6f1ea) canvas
-   * 30% Secondary: Charcoal Slate (#1e242b header, #eef1f5 sub-header, #ffffff cards)
-   * 10% Accent:    Merah Lacquer  (#c4141c CTAs, badges, call numbers, active indicators)
+  /* 60 / 30 / 10 Surface & Ink Palette (Strict Discipline)
+   * 60% Dominant:  Warm Parchment (#f6f1ea) canvas & subtle borders
+   * 30% Secondary: Charcoal Slate (#1e242b header, #eef1f5 sub-header, #ffffff cards, structural dividers & ink)
+   * 10% Accent:    Merah Lacquer  (#c4141c strictly for interactive primaries, active indicators, cart badges & call numbers)
    */
   --background: #f6f1ea;
   --surface-header: #1e242b;
@@ -46,7 +46,7 @@
   --secondary: #e3e8ee;
   --secondary-foreground: #1b2128;
   --muted: #e3e8ee;
-  --muted-foreground: #62707f;
+  --muted-foreground: #586573;
   --accent: #e3e8ee;
   --accent-foreground: #1b2128;
 
