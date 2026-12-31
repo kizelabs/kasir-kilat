@@ -1,6 +1,7 @@
 import { CASHIER_HISTORY_DAYS, isWithinCashierRange } from "../../../lib/history";
 import { fail, sessionRole } from "../../../lib/server/auth";
 import { pool } from "../../../lib/server/db";
+import { publishRealtimeEvent } from "../../../lib/server/realtime";
 import { validSale } from "../../../lib/server/validate";
 
 export async function POST(request: Request) {
@@ -31,6 +32,9 @@ export async function POST(request: Request) {
     // A void made offline by the owner stays queued until an owner session can apply it.
     if (voidedAt && !rows[0].voided_at) waiting.push(sale.id);
     else saved.push(sale.id);
+  }
+  if (saved.length > 0) {
+    await publishRealtimeEvent("sales:updated", { count: saved.length });
   }
   return Response.json({ saved, waiting, rejected });
 }

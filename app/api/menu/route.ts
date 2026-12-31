@@ -1,5 +1,6 @@
 import { fail, sessionRole } from "../../../lib/server/auth";
 import { pool } from "../../../lib/server/db";
+import { publishRealtimeEvent } from "../../../lib/server/realtime";
 import { validMenuItem } from "../../../lib/server/validate";
 
 export async function GET() {
@@ -24,6 +25,7 @@ export async function PUT(request: Request) {
        has_options = $8, star = $9, active = $10, sort = $11`,
     [item.id, item.kind, item.category, item.name, item.variant, item.detail, item.price, item.hasOptions, item.star, item.active, item.sort],
   );
+  await publishRealtimeEvent("menu:updated");
   return Response.json({});
 }
 
@@ -37,10 +39,12 @@ export async function DELETE(request: Request) {
 
   if (id && id.length <= 60) {
     const { rowCount } = await pool().query("delete from menu_items where id = $1", [id]);
+    if (rowCount) await publishRealtimeEvent("menu:updated");
     return Response.json({ deleted: rowCount ?? 0 });
   }
   if (category && category.length <= 40) {
     const { rowCount } = await pool().query("delete from menu_items where kind = 'item' and category = $1", [category]);
+    if (rowCount) await publishRealtimeEvent("menu:updated");
     return Response.json({ deleted: rowCount ?? 0 });
   }
   return fail(400, "Pilih menu atau kategori yang akan dihapus");

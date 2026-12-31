@@ -5,6 +5,7 @@ import writeExcelFile from "write-excel-file/browser";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { rupiah } from "../lib/calc";
+import { REALTIME_SALES_EVENT } from "../lib/client/realtime";
 import { getSales, saveSale } from "../lib/client/store";
 import { HEADERS, sheetData, summarize } from "../lib/report";
 import type { Sale } from "../lib/types";
@@ -51,7 +52,9 @@ export default function Reports({ onExpired, onChanged }: { onExpired: () => voi
       message = "Server tidak terjangkau. Laporan ini hanya memuat transaksi di perangkat ini (14 hari terakhir).";
     }
     if (request !== latest.current) return;
-    setSales(list.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+    const sorted = list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    setSales(sorted);
+    setSelected((prev) => (prev ? (sorted.find((s) => s.id === prev.id) ?? prev) : null));
     setNote(message);
   }, [from, to, onExpired]);
 
@@ -59,6 +62,26 @@ export default function Reports({ onExpired, onChanged }: { onExpired: () => voi
     setSales(null);
     setShown(PAGE);
     load();
+  }, [load]);
+
+  useEffect(() => {
+    let debounce: ReturnType<typeof setTimeout> | null = null;
+    const scheduleRefresh = () => {
+      if (debounce) clearTimeout(debounce);
+      debounce = setTimeout(() => load(), 250);
+    };
+    const onVisibility = () => {
+      if (!document.hidden) scheduleRefresh();
+    };
+    window.addEventListener(REALTIME_SALES_EVENT, scheduleRefresh);
+    window.addEventListener("online", scheduleRefresh);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      if (debounce) clearTimeout(debounce);
+      window.removeEventListener(REALTIME_SALES_EVENT, scheduleRefresh);
+      window.removeEventListener("online", scheduleRefresh);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [load]);
 
   function range(start: string, end = daysAgo(0)) {

@@ -5,6 +5,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { optionText, rupiah } from "../lib/calc";
+import { REALTIME_SALES_EVENT } from "../lib/client/realtime";
 import { getPrinted, getSales } from "../lib/client/store";
 import {
   filterHistorySales,
@@ -63,9 +64,9 @@ export default function History({ onExpired }: { onExpired: () => void }) {
   const [pendingIds, setPendingIds] = useState<Set<string>>(() => new Set());
   const latest = useRef(0);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (silent = false) => {
     const request = ++latest.current;
-    setLoading(true);
+    if (!silent) setLoading(true);
     const [from, to] = rangeDates(range);
     const start = new Date(`${from}T00:00:00`);
     const end = new Date(`${to}T00:00:00`);
@@ -87,29 +88,46 @@ export default function History({ onExpired }: { onExpired: () => void }) {
       message = "Server tidak terjangkau. Riwayat ini hanya memuat transaksi di perangkat ini (14 hari terakhir).";
     }
     if (request !== latest.current) return;
+    const sorted = list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     setPendingIds(new Set(local.filter((s) => s.pending).map((s) => s.id)));
     setPrinted(getPrinted());
-    setSales(list.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+    setSales(sorted);
+    setSelected((prev) => (prev ? (sorted.find((s) => s.id === prev.id) ?? prev) : null));
     setNote(message);
-    setLoading(false);
+    if (!silent) setLoading(false);
   }, [range, onExpired]);
 
   useEffect(() => {
     setSales(null);
     setShown(PAGE);
-    load();
+    load(false);
   }, [load]);
 
   useEffect(() => {
+    let debounce: ReturnType<typeof setTimeout> | null = null;
+    const scheduleRefresh = () => {
+      if (debounce) clearTimeout(debounce);
+      debounce = setTimeout(() => load(true), 250);
+    };
+    const onVisibility = () => {
+      if (!document.hidden) scheduleRefresh();
+    };
     const refreshPrinted = () => setPrinted(getPrinted());
     const refreshPending = () => setPendingIds(new Set(getSales().filter((s) => s.pending).map((s) => s.id)));
     window.addEventListener("kasir:printed", refreshPrinted);
     window.addEventListener("kasir:sales", refreshPending);
+    window.addEventListener(REALTIME_SALES_EVENT, scheduleRefresh);
+    window.addEventListener("online", scheduleRefresh);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      if (debounce) clearTimeout(debounce);
       window.removeEventListener("kasir:printed", refreshPrinted);
       window.removeEventListener("kasir:sales", refreshPending);
+      window.removeEventListener(REALTIME_SALES_EVENT, scheduleRefresh);
+      window.removeEventListener("online", scheduleRefresh);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, []);
+  }, [load]);
 
   const allSales = sales ?? [];
   const unprintedCount = allSales.filter((s) => isUnprinted(s, printed)).length;
@@ -145,7 +163,7 @@ export default function History({ onExpired }: { onExpired: () => void }) {
                 setShown(PAGE);
               }}
             />
-            <Button variant="outline" size="sm" disabled={loading} onClick={load}>
+            <Button variant="outline" size="sm" disabled={loading} onClick={() => load(false)}>
               <Icon name="refresh-cw" className="size-4" />
               <span>{loading ? "Memuat..." : "Muat ulang"}</span>
             </Button>

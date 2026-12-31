@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { installTriggerTracking } from "../lib/client/motion";
 import { bluetoothSupported, choosePrinter, printerName, ThermerNotInstalledError, thermerSupported } from "../lib/client/printer";
+import { connectRealtime, REALTIME_MENU_EVENT } from "../lib/client/realtime";
 import * as store from "../lib/client/store";
 import type { Line, MenuItem, Role } from "../lib/types";
 import Cashier from "./Cashier";
@@ -107,6 +108,7 @@ export default function App() {
     if (!role) return;
     loadMenu();
     syncNow();
+    const disconnectRealtime = connectRealtime();
     const onOnline = () => {
       setOnline(true);
       syncNow();
@@ -114,15 +116,26 @@ export default function App() {
     };
     const onOffline = () => setOnline(false);
     const onSales = () => setPending(store.pendingCount());
+    const onMenuRealtime = () => loadMenu();
+    const onVisibility = () => {
+      if (!document.hidden && navigator.onLine) {
+        if (store.pendingCount()) syncNow();
+      }
+    };
     const timer = setInterval(() => store.pendingCount() && syncNow(), 30000);
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
     window.addEventListener("kasir:sales", onSales);
+    window.addEventListener(REALTIME_MENU_EVENT, onMenuRealtime);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      disconnectRealtime();
       clearInterval(timer);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
       window.removeEventListener("kasir:sales", onSales);
+      window.removeEventListener(REALTIME_MENU_EVENT, onMenuRealtime);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [role, loadMenu, syncNow]);
 

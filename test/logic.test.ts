@@ -8,6 +8,7 @@ import { lineOf, productsOf } from "../lib/menu.ts";
 import { escpos, kitchenLines, receiptLines, WIDTH } from "../lib/receipt.ts";
 import { sheetData, summarize } from "../lib/report.ts";
 import { THERMER_SCHEME, thermerPrintUrl, toThermerJson } from "../lib/thermer.ts";
+import { buildPublishRequest, REALTIME_CHANNEL, signChannelAuth } from "../lib/server/realtime.ts";
 import { validSale } from "../lib/server/validate.ts";
 import type { Line, MenuItem, Sale } from "../lib/types.ts";
 
@@ -233,4 +234,24 @@ test("thermer iOS schema encodes receipt lines as keyed PrintEntry JSON under th
   assert.ok(url.startsWith(`${THERMER_SCHEME}?data=`));
   const decoded = JSON.parse(decodeURIComponent(url.slice(`${THERMER_SCHEME}?data=`.length)));
   assert.deepEqual(decoded, json);
+});
+
+test("pusher auth and event publish signatures match Pusher Channels specification", () => {
+  const auth = signChannelAuth("1234.5678", REALTIME_CHANNEL, "appkey", "appsecret");
+  assert.match(auth, /^appkey:[0-9a-f]{64}$/);
+  assert.equal(auth, signChannelAuth("1234.5678", REALTIME_CHANNEL, "appkey", "appsecret"));
+
+  const req = buildPublishRequest(
+    { appId: "2223564", key: "appkey", secret: "appsecret", cluster: "ap1" },
+    "sales:updated",
+    { count: 2 },
+    1700000000,
+  );
+  assert.ok(req.url.startsWith("https://api-ap1.pusher.com/apps/2223564/events?"));
+  assert.match(req.url, /auth_key=appkey&auth_timestamp=1700000000&auth_version=1\.0&body_md5=[0-9a-f]{32}&auth_signature=[0-9a-f]{64}$/);
+  assert.deepEqual(JSON.parse(req.body), {
+    name: "sales:updated",
+    channels: [REALTIME_CHANNEL],
+    data: JSON.stringify({ count: 2 }),
+  });
 });
