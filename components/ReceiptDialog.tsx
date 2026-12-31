@@ -1,5 +1,5 @@
 "use client";
-import { AlertCircleIcon, CheckIcon, PrinterIcon } from "lucide-react";
+import { Icon } from "./Icon";
 import { useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -73,22 +73,22 @@ export default function ReceiptDialog({ sale, title, reprint = false, onVoid, on
           {(reprint || status.nota || status.dapur) && (
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
               <span className={status.nota ? "inline-flex items-center gap-1 font-medium text-success" : ""}>
-                {status.nota && <CheckIcon className="size-3.5" strokeWidth={2} aria-hidden="true" />}
+                {status.nota && <Icon name="check" className="size-3.5" />}
                 <span>Nota: {status.nota ? "tercetak" : "belum dicetak"}</span>
               </span>
               <span className={status.dapur ? "inline-flex items-center gap-1 font-medium text-success" : ""}>
-                {status.dapur && <CheckIcon className="size-3.5" strokeWidth={2} aria-hidden="true" />}
+                {status.dapur && <Icon name="check" className="size-3.5" />}
                 <span>Dapur: {status.dapur ? "tercetak" : "belum dicetak"}</span>
               </span>
             </div>
           )}
           <div className="grid grid-cols-2 gap-3">
             <Button disabled={!!busy} onClick={() => send("Nota")}>
-              <PrinterIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+              <Icon name="printer" className="size-4" />
               <span>{busy === "Nota" ? "Mencetak..." : "Cetak nota"}</span>
             </Button>
             <Button variant="secondary" disabled={!!busy} onClick={() => send("Tiket dapur")}>
-              <PrinterIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+              <Icon name="printer" className="size-4" />
               <span>{busy === "Tiket dapur" ? "Mencetak..." : "Cetak dapur"}</span>
             </Button>
           </div>
@@ -132,7 +132,7 @@ export default function ReceiptDialog({ sale, title, reprint = false, onVoid, on
 
       {sale.voidedAt && (
         <Alert variant="destructive">
-          <AlertCircleIcon className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+          <Icon name="alert-circle" className="size-4 shrink-0" />
           <span className="text-sm font-medium">Dibatalkan: {sale.voidReason}</span>
         </Alert>
       )}

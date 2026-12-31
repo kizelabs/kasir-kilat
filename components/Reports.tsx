@@ -1,5 +1,5 @@
 "use client";
-import { AlertCircleIcon, ChevronRightIcon, DownloadIcon } from "lucide-react";
+import { Icon } from "./Icon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import writeExcelFile from "write-excel-file/browser";
 import { Alert } from "@/components/ui/alert";
@@ -108,7 +108,7 @@ export default function Reports({ onExpired, onChanged }: { onExpired: () => voi
               onChange={(id) => range(presets.find((p) => p[0] === id)![2])}
             />
             <Button variant="outline" size="sm" disabled={!sales?.length} onClick={exportExcel}>
-              <DownloadIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+              <Icon name="download" className="size-4" />
               <span>Unduh Excel</span>
             </Button>
           </div>
@@ -124,7 +124,7 @@ export default function Reports({ onExpired, onChanged }: { onExpired: () => voi
 
       {note && (
         <Alert variant="warning" className="mt-4">
-          <AlertCircleIcon className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+          <Icon name="alert-circle" className="size-4 shrink-0" />
           <span>{note}</span>
         </Alert>
       )}
@@ -225,7 +225,7 @@ export default function Reports({ onExpired, onChanged }: { onExpired: () => voi
                   <span className={s.voidedAt ? `${price} text-muted-foreground line-through` : price}>
                     {rupiah(s.total)}
                   </span>
-                  <ChevronRightIcon className="size-4 text-muted-foreground" strokeWidth={2} aria-hidden="true" />
+                  <Icon name="chevron-right" className="size-4 text-muted-foreground" />
                 </span>
               </Button>
             ))}

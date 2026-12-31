@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { test } from "node:test";
 import { cashSuggestions, discountOf, lineTotal } from "../lib/calc.ts";
 import { filterHistorySales, isWithinCashierRange, totalPortions } from "../lib/history.ts";
@@ -187,4 +188,14 @@ test("history filter supports print status and search by queue, customer, or men
     [3, 1],
   );
   assert.equal(totalPortions(sale), 2);
+});
+
+test("every icon name in Icon.tsx exists in public/icons.svg", () => {
+  const iconSource = fs.readFileSync(new URL("../components/Icon.tsx", import.meta.url), "utf8");
+  const sprite = fs.readFileSync(new URL("../public/icons.svg", import.meta.url), "utf8");
+  const names = [...iconSource.matchAll(/\|\s*"([a-z0-9-]+)"/g)].map((m) => m[1]);
+  assert.ok(names.length > 0);
+  for (const name of names) {
+    assert.ok(sprite.includes(`id="${name}"`), `missing symbol id="${name}" in public/icons.svg`);
+  }
 });

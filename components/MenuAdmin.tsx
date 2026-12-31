@@ -1,5 +1,5 @@
 "use client";
-import { AlertCircleIcon, ChevronRightIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { Icon } from "./Icon";
 import { useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -171,7 +171,7 @@ export default function MenuAdmin({ menu, onSaved, onExpired }: {
             {menu.length} item{hiddenCount > 0 ? ` · ${hiddenCount} disembunyikan` : ""}
           </p>
           <Button size="sm" onClick={add} disabled={busy}>
-            <PlusIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+            <Icon name="plus" className="size-4" />
             <span>Tambah menu</span>
           </Button>
         </div>
@@ -181,7 +181,7 @@ export default function MenuAdmin({ menu, onSaved, onExpired }: {
 
       {pageError && (
         <Alert variant="destructive" className="mt-4">
-          <AlertCircleIcon className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+          <Icon name="alert-circle" className="size-4 shrink-0" />
           <span>{pageError}</span>
         </Alert>
       )}
@@ -203,7 +203,7 @@ export default function MenuAdmin({ menu, onSaved, onExpired }: {
                 title={`Hapus kategori ${group.title}`}
                 onClick={() => setDeletingCategory({ name: group.title, count: group.items.length })}
               >
-                <Trash2Icon className="size-4" strokeWidth={2} aria-hidden="true" />
+                <Icon name="trash-2" className="size-4" />
               </Button>
             </div>
           ) : (
@@ -234,7 +234,7 @@ export default function MenuAdmin({ menu, onSaved, onExpired }: {
                   {(item.kind === "item" || item.kind === "addon") && (
                     <span className={item.active ? price : `${price} text-muted-foreground`}>{rupiah(item.price)}</span>
                   )}
-                  <ChevronRightIcon className="size-4 text-muted-foreground" strokeWidth={2} aria-hidden="true" />
+                  <Icon name="chevron-right" className="size-4 text-muted-foreground" />
                 </span>
               </Button>
             </SwipeToDelete>
@@ -323,7 +323,7 @@ export default function MenuAdmin({ menu, onSaved, onExpired }: {
                   disabled={busy}
                   onClick={() => setDeletingItem(true)}
                 >
-                  <Trash2Icon className="size-4" strokeWidth={2} aria-hidden="true" />
+                  <Icon name="trash-2" className="size-4" />
                   <span>Hapus menu ini</span>
                 </Button>
               </div>

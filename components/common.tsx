@@ -1,5 +1,5 @@
 "use client";
-import { CalendarIcon, ChevronDownIcon, DeleteIcon, MinusIcon, PlusIcon, StarIcon, Trash2Icon, XIcon } from "lucide-react";
+import { Icon } from "./Icon";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -32,9 +32,9 @@ export function CategoryHeading({ id, children }: { id?: string; children: React
 
 export function Star() {
   return (
-    <StarIcon
+    <Icon
+      name="star"
       className="ml-1 inline-block size-4 -translate-y-px fill-primary text-primary"
-      strokeWidth={2}
       role="img"
       aria-label="Menu favorit"
     />
@@ -94,7 +94,7 @@ export function AppDialog({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogClose render={<Button variant="ghost" size="icon-sm" aria-label="Tutup" />}>
-            <XIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+            <Icon name="x" className="size-4" />
           </DialogClose>
         </DialogHeader>
         <DialogBody>{children}</DialogBody>
@@ -265,7 +265,7 @@ export function NumericKeypad({
         disabled={disabled || empty}
         onClick={onBackspace}
       >
-        <DeleteIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+        <Icon name="delete" className="size-4" />
       </Button>
     </div>
   );
@@ -357,15 +357,14 @@ export function MoneyInput({ label, value, prefix = "Rp", onChange }: {
                 onChange(0);
               }}
             >
-              <XIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+              <Icon name="x" className="size-4" />
             </Button>
           )}
-          <ChevronDownIcon
+          <Icon
+            name="chevron-down"
             className={`pointer-events-none size-4 text-muted-foreground transition-[rotate,transform,color] duration-[var(--duration-fast)] ease-[var(--ease-out)] ${
               open ? "rotate-180 text-foreground" : ""
             }`}
-            strokeWidth={2}
-            aria-hidden="true"
           />
         </div>
       </div>
@@ -419,7 +418,7 @@ export function DateInput({
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <div className="relative flex min-h-12 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium text-foreground shadow-xs transition-[background-color,border-color,box-shadow] duration-[var(--duration-instant)] ease-[var(--ease-out)] hover:border-foreground/60 has-[input:focus-visible]:border-foreground has-[input:focus-visible]:outline-2 has-[input:focus-visible]:-outline-offset-2 has-[input:focus-visible]:outline-ring">
         <span className="min-w-0 truncate tabular-nums">{formatDateLabel(value)}</span>
-        <CalendarIcon className="size-4 shrink-0 text-muted-foreground" strokeWidth={2} aria-hidden="true" />
+        <Icon name="calendar" className="size-4 shrink-0 text-muted-foreground" />
         <input
           id={id}
           type="date"
@@ -441,8 +440,8 @@ export function DateInput({
   );
 }
 
-const SWIPE_REVEAL = 80;
-const SWIPE_TRIGGER = 144;
+const SWIPE_REVEAL = 96;
+const SWIPE_TRIGGER = 156;
 
 export function SwipeToDelete({
   label,
@@ -574,7 +573,7 @@ export function SwipeToDelete({
         }
       }}
     >
-      <div className="absolute inset-y-0 right-0 flex w-20 items-stretch bg-destructive">
+      <div className="absolute inset-y-0 right-0 flex w-24 items-stretch py-1.5 pl-3">
         <button
           type="button"
           data-swipe-action="true"
@@ -584,9 +583,9 @@ export function SwipeToDelete({
             close();
             onDelete();
           }}
-          className="flex w-full cursor-pointer flex-col items-center justify-center gap-1 bg-destructive text-xs font-semibold text-destructive-foreground transition-colors duration-[var(--duration-instant)] hover:bg-destructive-hover active:bg-destructive-hover"
+          className="flex w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-md bg-destructive text-xs font-semibold text-destructive-foreground transition-colors duration-[var(--duration-instant)] hover:bg-destructive-hover active:bg-destructive-hover"
         >
-          <Trash2Icon className="size-4" strokeWidth={2} aria-hidden="true" />
+          <Icon name="trash-2" className="size-4" />
           <span>Hapus</span>
         </button>
       </div>
@@ -614,7 +613,7 @@ export function Stepper({ label, value, min = 0, max = 99, className = "", onCha
     <span className={`inline-flex items-center gap-2 ${className}`}>
       {onRemove && value <= 1 ? (
         <Button variant="destructive-outline" size="icon-sm" aria-label={`Hapus ${label}`} onClick={onRemove}>
-          <Trash2Icon className="size-4" strokeWidth={2} aria-hidden="true" />
+          <Icon name="trash-2" className="size-4" />
         </Button>
       ) : (
         <Button
@@ -624,7 +623,7 @@ export function Stepper({ label, value, min = 0, max = 99, className = "", onCha
           disabled={value <= min}
           onClick={() => onChange(value - 1)}
         >
-          <MinusIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+          <Icon name="minus" className="size-4" />
         </Button>
       )}
       <span key={value} className="motion-tick min-w-6 text-center text-sm font-semibold tabular-nums" aria-live="polite">
@@ -637,7 +636,7 @@ export function Stepper({ label, value, min = 0, max = 99, className = "", onCha
         disabled={value >= max}
         onClick={() => onChange(value + 1)}
       >
-        <PlusIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+        <Icon name="plus" className="size-4" />
       </Button>
     </span>
   );

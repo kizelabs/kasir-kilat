@@ -1,5 +1,5 @@
 "use client";
-import { CheckIcon, ChevronRightIcon, ShoppingBagIcon, Trash2Icon } from "lucide-react";
+import { Icon } from "./Icon";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import { lineTotal, optionText, rupiah, shortPrice, subtotalOf, unitPrice } from "../lib/calc";
@@ -177,7 +177,7 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
           aria-live="polite"
           className="motion-toast pointer-events-none fixed left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full bg-foreground px-4 py-2 text-xs font-semibold text-background shadow-sm bottom-[calc(84px+env(safe-area-inset-bottom))] tablet:bottom-6"
         >
-          <CheckIcon className="size-4 text-success-border" strokeWidth={2.5} aria-hidden="true" />
+          <Icon name="check" className="size-4 text-success-border" strokeWidth={2.5} />
           <span className="max-w-64 truncate">{toast.text}</span>
         </div>
       )}
@@ -194,7 +194,7 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
             aria-label={`Lihat pesanan (${count})`}
             onClick={openCartSheet}
           >
-            <ShoppingBagIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+            <Icon name="shopping-bag" className="size-4" />
             <span
               key={count}
               className="motion-pop inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-foreground px-2 text-xs font-bold text-background tabular-nums"
@@ -285,7 +285,7 @@ function ProductRow({ product, inCart, onPick }: { product: Product; inCart: num
       </span>
       <span className="inline-flex shrink-0 items-center gap-1">
         <span className={price}>{onePrice ? shortPrice(lowest) : `mulai ${shortPrice(lowest)}`}</span>
-        {hasDialog && <ChevronRightIcon className="size-4 text-muted-foreground" strokeWidth={2} aria-hidden="true" />}
+        {hasDialog && <Icon name="chevron-right" className="size-4 text-muted-foreground" />}
       </span>
     </Button>
   );
@@ -305,7 +305,7 @@ function Cart({ cart, count, setCart, onPay }: {
   if (!cart.length) {
     return (
       <div className={`${empty} flex flex-1 flex-col items-center justify-center gap-3`}>
-        <ShoppingBagIcon className="size-8 text-border-strong" strokeWidth={1.5} aria-hidden="true" />
+        <Icon name="shopping-bag" className="size-8 text-border-strong" strokeWidth={1.5} />
         <p>Belum ada pesanan.<br />Ketuk menu untuk menambahkan.</p>
       </div>
     );
@@ -316,7 +316,7 @@ function Cart({ cart, count, setCart, onPay }: {
       <div className="flex items-center justify-between border-b border-border pb-2">
         <span className={caption}>{count} porsi · {cart.length} baris</span>
         <Button variant="destructive-ghost" size="sm" onClick={() => setEmptying(true)}>
-          <Trash2Icon className="size-4" strokeWidth={2} aria-hidden="true" />
+          <Icon name="trash-2" className="size-4" />
           <span>Kosongkan</span>
         </Button>
       </div>

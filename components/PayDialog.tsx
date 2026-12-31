@@ -1,5 +1,5 @@
 "use client";
-import { BanknoteIcon, ChevronDownIcon, QrCodeIcon, ShoppingBagIcon, UtensilsIcon } from "lucide-react";
+import { Icon } from "./Icon";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
@@ -127,14 +127,14 @@ export default function PayDialog({ cart, onPaid, onClose }: {
             [
               "cash",
               <span key="cash" className="inline-flex items-center gap-2">
-                <BanknoteIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+                <Icon name="banknote" className="size-4" />
                 <span>Tunai</span>
               </span>,
             ],
             [
               "qris",
               <span key="qris" className="inline-flex items-center gap-2">
-                <QrCodeIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+                <Icon name="qr-code" className="size-4" />
                 <span>QRIS</span>
               </span>,
             ],
@@ -167,14 +167,14 @@ export default function PayDialog({ cart, onPaid, onClose }: {
             [
               "take_away",
               <span key="take_away" className="inline-flex items-center gap-2">
-                <ShoppingBagIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+                <Icon name="shopping-bag" className="size-4" />
                 <span>Take Away</span>
               </span>,
             ],
             [
               "dine_in",
               <span key="dine_in" className="inline-flex items-center gap-2">
-                <UtensilsIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+                <Icon name="utensils" className="size-4" />
                 <span>Dine In</span>
               </span>,
             ],
@@ -194,12 +194,11 @@ export default function PayDialog({ cart, onPaid, onClose }: {
             <span>Pelanggan &amp; diskon</span>
             {extrasSummary && <span className={`${caption} ml-2 font-semibold text-primary`}>{extrasSummary}</span>}
           </span>
-          <ChevronDownIcon
+          <Icon
+            name="chevron-down"
             className={`size-4 shrink-0 text-muted-foreground transition-[rotate,transform,color] duration-[var(--duration-fast)] ease-[var(--ease-out)] ${
               extrasOpen ? "rotate-180 text-foreground" : ""
             }`}
-            strokeWidth={2}
-            aria-hidden="true"
           />
         </button>
 

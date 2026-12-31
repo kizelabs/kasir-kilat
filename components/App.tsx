@@ -1,5 +1,5 @@
 "use client";
-import { HistoryIcon, LogOutIcon, PrinterIcon, RefreshCwIcon, ShareIcon, StoreIcon, WifiOffIcon, XIcon } from "lucide-react";
+import { Icon } from "./Icon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { ConfirmDialog, empty } from "./common";
 import History from "./History";
 import Login from "./Login";
 import MenuAdmin from "./MenuAdmin";
+import PullToRefresh from "./PullToRefresh";
 import Reports from "./Reports";
 
 const OWNER_TABS = [["kasir", "Kasir"], ["riwayat", "Riwayat"], ["laporan", "Laporan"], ["menu", "Menu"]] as const;
@@ -31,6 +32,7 @@ export default function App() {
   const [printer, setPrinter] = useState("");
   const [leaving, setLeaving] = useState(false);
   const [showIosInstall, setShowIosInstall] = useState(false);
+  const [iosStandalone, setIosStandalone] = useState(false);
   const header = useRef<HTMLElement>(null);
 
   const changeRole = useCallback((next: Role | null) => {
@@ -77,6 +79,7 @@ export default function App() {
       (navigator as Navigator & { standalone?: boolean }).standalone === true ||
       window.matchMedia("(display-mode: standalone)").matches;
     const dismissed = localStorage.getItem("kasir.iosInstallDismissed") === "1";
+    setIosStandalone(isIos && standalone);
     setShowIosInstall(isIos && !standalone && !dismissed);
     setReady(true);
 
@@ -88,9 +91,9 @@ export default function App() {
         await navigator.serviceWorker.ready;
         await document.fonts.ready;
         // Files loaded before the worker took control are cached here, so the first visit works offline.
-        const cache = await caches.open("kasir-v2");
+        const cache = await caches.open("kasir-v3");
         const files = performance.getEntriesByType("resource").map((e) => e.name).filter((u) => u.includes("/_next/static/"));
-        await Promise.allSettled(files.map((file) => cache.add(file)));
+        await Promise.allSettled(["/icons.svg", ...files].map((file) => cache.add(file)));
       });
     }
     return () => document.removeEventListener("gesturestart", preventGesture);
@@ -156,7 +159,14 @@ export default function App() {
   }
 
   if (!ready) return <p className={empty}>Membuka kasir...</p>;
-  if (!role) return <Login note={note} onLogin={(next) => { setNote(""); changeRole(next); }} />;
+  if (!role) {
+    return (
+      <>
+        <PullToRefresh enabled={iosStandalone} hasCart={false} hasHeader={false} />
+        <Login note={note} onLogin={(next) => { setNote(""); changeRole(next); }} />
+      </>
+    );
+  }
 
   const btReady = bluetoothSupported();
   const page =
@@ -167,6 +177,7 @@ export default function App() {
 
   return (
     <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
+      <PullToRefresh enabled={iosStandalone} hasCart={cart.length > 0} hasHeader />
       <header
         className="sticky top-0 z-20 border-b border-primary-active bg-surface-header text-surface-header-foreground pt-[env(safe-area-inset-top)] shadow-xs"
         ref={header}
@@ -191,7 +202,7 @@ export default function App() {
                   aria-current={tab === "kasir" ? "page" : undefined}
                   title="Kasir"
                 >
-                  <StoreIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+                  <Icon name="store" className="size-4" />
                 </Button>
                 <Button
                   variant="ghost"
@@ -206,7 +217,7 @@ export default function App() {
                   aria-current={tab === "riwayat" ? "page" : undefined}
                   title="Riwayat transaksi"
                 >
-                  <HistoryIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+                  <Icon name="history" className="size-4" />
                 </Button>
               </nav>
               <span className="h-5 w-px bg-white/20" aria-hidden="true" />
@@ -221,7 +232,7 @@ export default function App() {
             aria-label={!btReady ? "Bluetooth tidak didukung" : printer ? `Printer terhubung: ${printer}` : "Hubungkan printer"}
             title={!btReady ? "Bluetooth tidak didukung di browser ini" : printer ? `Printer: ${printer}` : "Hubungkan printer"}
           >
-            <PrinterIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+            <Icon name="printer" className="size-4" />
             {printer && (
               <span
                 className="absolute top-1 right-1 size-2 rounded-full bg-success-border ring-2 ring-surface-header"
@@ -238,7 +249,7 @@ export default function App() {
             aria-label="Keluar"
             title="Keluar"
           >
-            <LogOutIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+            <Icon name="log-out" className="size-4" />
           </Button>
         </div>
         {role === "owner" && (
@@ -266,13 +277,13 @@ export default function App() {
           role="status"
           className="motion-enter flex items-center gap-2 border-b border-border bg-surface-subtle px-4 py-2 text-xs text-foreground-secondary"
         >
-          <ShareIcon className="size-4 shrink-0 text-primary" strokeWidth={2} aria-hidden="true" />
+          <Icon name="share" className="size-4 shrink-0 text-primary" />
           <span className="flex-1">
             Pasang di iPhone/iPad: ketuk <strong className="font-semibold text-foreground">Bagikan</strong> lalu pilih{" "}
             <strong className="font-semibold text-foreground">Tambah ke Layar Utama</strong>.
           </span>
           <Button variant="ghost" size="icon-sm" aria-label="Tutup panduan pasang" onClick={dismissIosInstall}>
-            <XIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+            <Icon name="x" className="size-4" />
           </Button>
         </div>
       )}
@@ -283,9 +294,9 @@ export default function App() {
           className="rounded-none border-x-0 border-t-0 px-4 py-2 text-xs font-medium"
         >
           {!online ? (
-            <WifiOffIcon className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+            <Icon name="wifi-off" className="size-4 shrink-0" />
           ) : (
-            <RefreshCwIcon className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+            <Icon name="refresh-cw" className="size-4 shrink-0" />
           )}
           <span className="flex-1">
             {!online && "Offline. "}

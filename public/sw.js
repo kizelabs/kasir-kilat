@@ -1,5 +1,5 @@
-const CACHE = "kasir-v2";
-const SHELL = ["/", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
+const CACHE = "kasir-v3";
+const SHELL = ["/", "/manifest.webmanifest", "/icons.svg", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

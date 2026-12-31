@@ -1,5 +1,5 @@
 "use client";
-import { AlertCircleIcon, CheckIcon, ChevronRightIcon, PrinterIcon, RefreshCwIcon, SearchIcon, XIcon } from "lucide-react";
+import { Icon } from "./Icon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -146,16 +146,15 @@ export default function History({ onExpired }: { onExpired: () => void }) {
               }}
             />
             <Button variant="outline" size="sm" disabled={loading} onClick={load}>
-              <RefreshCwIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+              <Icon name="refresh-cw" className="size-4" />
               <span>{loading ? "Memuat..." : "Muat ulang"}</span>
             </Button>
           </div>
 
           <div className="relative flex items-center">
-            <SearchIcon
+            <Icon
+              name="search"
               className="pointer-events-none absolute left-3 size-4 text-muted-foreground"
-              strokeWidth={2}
-              aria-hidden="true"
             />
             <Input
               value={query}
@@ -177,7 +176,7 @@ export default function History({ onExpired }: { onExpired: () => void }) {
                 className="absolute right-2"
                 onClick={() => setQuery("")}
               >
-                <XIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+                <Icon name="x" className="size-4" />
               </Button>
             )}
           </div>
@@ -202,7 +201,7 @@ export default function History({ onExpired }: { onExpired: () => void }) {
       <div className="mx-auto max-w-4xl px-4 pb-12 tablet:px-6">
         {note && (
           <Alert variant="warning" className="mt-4">
-            <AlertCircleIcon className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+            <Icon name="alert-circle" className="size-4 shrink-0" />
             <span>{note}</span>
           </Alert>
         )}
@@ -323,7 +322,7 @@ export default function History({ onExpired }: { onExpired: () => void }) {
                               <span aria-hidden="true">·</span>
                               {status?.nota && status?.dapur ? (
                                 <span className="inline-flex items-center gap-1 font-medium text-success">
-                                  <CheckIcon className="size-3.5" strokeWidth={2} aria-hidden="true" />
+                                  <Icon name="check" className="size-3.5" />
                                   <span>Tercetak</span>
                                 </span>
                               ) : status?.nota ? (
@@ -336,7 +335,7 @@ export default function History({ onExpired }: { onExpired: () => void }) {
                                 </span>
                               ) : (
                                 <span className="inline-flex items-center gap-1 font-medium text-warning">
-                                  <PrinterIcon className="size-3.5" strokeWidth={2} aria-hidden="true" />
+                                  <Icon name="printer" className="size-3.5" />
                                   <span>Belum dicetak</span>
                                 </span>
                               )}
@@ -352,7 +351,7 @@ export default function History({ onExpired }: { onExpired: () => void }) {
                         <span className={s.voidedAt ? `${price} text-muted-foreground line-through` : price}>
                           {rupiah(s.total)}
                         </span>
-                        <ChevronRightIcon className="size-4 text-muted-foreground" strokeWidth={2} aria-hidden="true" />
+                        <Icon name="chevron-right" className="size-4 text-muted-foreground" />
                       </span>
                     </Button>
                   );
