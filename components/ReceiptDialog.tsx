@@ -18,7 +18,7 @@ export default function ReceiptDialog({ sale, title, reprint = false, originMoti
   sale: Sale;
   title: string;
   reprint?: boolean;
-  originMotion?: "auto" | "genie";
+  originMotion?: "auto" | "sheet";
   onVoid?: (reason: string) => void;
   onClose: () => void;
 }) {

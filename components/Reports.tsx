@@ -5,6 +5,7 @@ import writeExcelFile from "write-excel-file/browser";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { rupiah } from "../lib/calc";
+import { animateRowDropToBottom } from "../lib/client/motion";
 import { REALTIME_SALES_EVENT } from "../lib/client/realtime";
 import { getSales, saveSale } from "../lib/client/store";
 import { HEADERS, sheetData, summarize } from "../lib/report";
@@ -29,6 +30,17 @@ export default function Reports({ onExpired, onChanged }: { onExpired: () => voi
   const [selected, setSelected] = useState<Sale | null>(null);
   const [shown, setShown] = useState(PAGE);
   const latest = useRef(0);
+  const cancelDrop = useRef<(() => void) | null>(null);
+
+  useEffect(() => () => cancelDrop.current?.(), []);
+
+  function openSaleFromRow(sale: Sale, rowEl: HTMLElement) {
+    cancelDrop.current?.();
+    cancelDrop.current = animateRowDropToBottom(rowEl, () => {
+      cancelDrop.current = null;
+      setSelected(sale);
+    });
+  }
 
   const load = useCallback(async () => {
     const request = ++latest.current;
@@ -226,7 +238,7 @@ export default function Reports({ onExpired, onChanged }: { onExpired: () => voi
           <section>
             <CategoryHeading>Riwayat</CategoryHeading>
             {sales.slice(0, shown).map((s) => (
-              <Button key={s.id} variant="row" size="row" onClick={() => setSelected(s)}>
+              <Button key={s.id} variant="row" size="row" onClick={(e) => openSaleFromRow(s, e.currentTarget)}>
                 <span className={rowText}>
                   <span className="inline-flex flex-wrap items-center gap-2">
                     <strong className="font-semibold text-foreground tabular-nums">Panggilan {s.queue}</strong>
@@ -266,7 +278,7 @@ export default function Reports({ onExpired, onChanged }: { onExpired: () => voi
           sale={selected}
           title="Detail transaksi"
           reprint
-          originMotion="genie"
+          originMotion="sheet"
           onVoid={(reason) => voidSale(selected, reason)}
           onClose={() => setSelected(null)}
         />

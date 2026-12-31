@@ -33,7 +33,7 @@ function DialogContent({
         ref={popupRef}
         data-slot="dialog-content"
         className={cn(
-          "fixed inset-x-3 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-[calc(100%-24px)] max-w-lg flex-col rounded-t-xl border border-border bg-popover text-popover-foreground shadow-lg outline-none tablet:inset-x-0 tablet:top-1/2 tablet:bottom-auto tablet:w-full tablet:rounded-xl",
+          "fixed inset-x-3 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-[calc(100%-24px)] max-w-lg flex-col rounded-t-xl border border-border bg-popover text-popover-foreground shadow-lg outline-none after:pointer-events-none after:absolute after:inset-x-[-1px] after:top-full after:h-16 after:border-x after:border-border after:bg-popover tablet:inset-x-0 tablet:top-1/2 tablet:bottom-auto tablet:w-full tablet:rounded-xl tablet:after:hidden",
           className
         )}
         {...props}

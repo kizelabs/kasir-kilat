@@ -90,7 +90,7 @@ export function AppDialog({
   title: string;
   open?: boolean;
   handoffOut?: boolean;
-  originMotion?: "auto" | "genie";
+  originMotion?: "auto" | "sheet";
   onBeforeClose?: () => boolean;
   onClose: () => void;
   footer?: ReactNode;
@@ -155,7 +155,7 @@ export function AppDialog({
           fill: "forwards",
         });
       }
-      anim = isDesktop || originMotionRef.current === "genie"
+      anim = isDesktop
         ? animateGenieClose(popup, originRef.current, baseTranslate)
         : animateSheetCloseSpring(popup);
     }
@@ -165,7 +165,7 @@ export function AppDialog({
       return;
     }
 
-    const fallback = setTimeout(finishClose, 480);
+    const fallback = setTimeout(finishClose, 560);
     const done = () => {
       clearTimeout(fallback);
       finishClose();
@@ -193,9 +193,9 @@ export function AppDialog({
           fill: "backwards",
         });
       }
-      anim = isDesktop || originMotionRef.current === "genie"
-        ? animateGenieOpen(popupEl, originRef.current, baseTranslate)
-        : animateSheetOpenSpring(popupEl);
+      anim = originMotionRef.current === "sheet" || !isDesktop
+        ? animateSheetOpenSpring(popupEl, baseTranslate)
+        : animateGenieOpen(popupEl, originRef.current, baseTranslate);
     }
 
     const markEntered = () => {
@@ -208,7 +208,7 @@ export function AppDialog({
       return;
     }
 
-    const fallback = setTimeout(markEntered, 520);
+    const fallback = setTimeout(markEntered, 760);
     const onDone = () => {
       clearTimeout(fallback);
       markEntered();
@@ -343,7 +343,7 @@ export function ConfirmDialog({ title, description, confirmLabel, disabled, onCo
       finishClose();
       return;
     }
-    const fallback = setTimeout(finishClose, 440);
+    const fallback = setTimeout(finishClose, 540);
     const done = () => {
       clearTimeout(fallback);
       finishClose();

@@ -5,6 +5,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { optionText, rupiah } from "../lib/calc";
+import { animateRowDropToBottom } from "../lib/client/motion";
 import { REALTIME_SALES_EVENT } from "../lib/client/realtime";
 import { getPrinted, getSales } from "../lib/client/store";
 import {
@@ -63,6 +64,17 @@ export default function History({ onExpired }: { onExpired: () => void }) {
   const [printed, setPrinted] = useState<Record<string, PrintStatus>>({});
   const [pendingIds, setPendingIds] = useState<Set<string>>(() => new Set());
   const latest = useRef(0);
+  const cancelDrop = useRef<(() => void) | null>(null);
+
+  useEffect(() => () => cancelDrop.current?.(), []);
+
+  function openSaleFromRow(sale: Sale, rowEl: HTMLElement) {
+    cancelDrop.current?.();
+    cancelDrop.current = animateRowDropToBottom(rowEl, () => {
+      cancelDrop.current = null;
+      setSelected(sale);
+    });
+  }
 
   const load = useCallback(async (silent = false) => {
     const request = ++latest.current;
@@ -274,7 +286,7 @@ export default function History({ onExpired }: { onExpired: () => void }) {
                       variant="row"
                       size="row"
                       className="items-start py-4"
-                      onClick={() => setSelected(s)}
+                      onClick={(e) => openSaleFromRow(s, e.currentTarget)}
                     >
                       <span
                         className={`flex size-12 shrink-0 flex-col items-center justify-center rounded-lg border tabular-nums ${
@@ -390,7 +402,7 @@ export default function History({ onExpired }: { onExpired: () => void }) {
             sale={selected}
             title="Detail & cetak ulang"
             reprint
-            originMotion="genie"
+            originMotion="sheet"
             onClose={() => setSelected(null)}
           />
         )}
