@@ -156,6 +156,14 @@
 
   * {
     @apply border-border;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
   }
 
   /* Crisp inner focus line — zero outer ring bleed, always visible for keyboard users. */
