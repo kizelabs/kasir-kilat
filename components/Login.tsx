@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import type { Role } from "../lib/types";
@@ -12,6 +12,7 @@ export default function Login({ note, onLogin }: { note: string; onLogin: (role:
   const [error, setError] = useState("");
   const [errorSeq, setErrorSeq] = useState(0);
   const [busy, setBusy] = useState(false);
+  const autoSubmitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const submitPin = useCallback(async (value: string) => {
     if (busy || value.length !== 6) return;
@@ -44,20 +45,34 @@ export default function Login({ note, onLogin }: { note: string; onLogin: (role:
   const appendDigit = useCallback((digit: string) => {
     if (busy) return;
     setError("");
-    setPin((prev) => (prev.length < 6 ? `${prev}${digit}`.slice(0, 6) : prev));
-  }, [busy]);
+    setPin((prev) => {
+      if (prev.length >= 6) return prev;
+      const next = `${prev}${digit}`.slice(0, 6);
+      if (next.length === 6) {
+        if (autoSubmitTimer.current) clearTimeout(autoSubmitTimer.current);
+        autoSubmitTimer.current = setTimeout(() => submitPin(next), 140);
+      }
+      return next;
+    });
+  }, [busy, submitPin]);
 
   const backspace = useCallback(() => {
     if (busy) return;
+    if (autoSubmitTimer.current) clearTimeout(autoSubmitTimer.current);
     setError("");
     setPin((prev) => prev.slice(0, -1));
   }, [busy]);
 
   const clear = useCallback(() => {
     if (busy) return;
+    if (autoSubmitTimer.current) clearTimeout(autoSubmitTimer.current);
     setError("");
     setPin("");
   }, [busy]);
+
+  useEffect(() => () => {
+    if (autoSubmitTimer.current) clearTimeout(autoSubmitTimer.current);
+  }, []);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -115,12 +130,12 @@ export default function Login({ note, onLogin }: { note: string; onLogin: (role:
                 <span
                   key={i}
                   aria-hidden="true"
-                  className={`size-3 rounded-full transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] ${
+                  className={`size-3 rounded-full transition-[background-color,scale,transform] duration-[var(--duration-fast)] ease-[var(--ease-spring)] ${
                     error
                       ? "bg-destructive/35"
                       : filled
-                        ? "scale-110 bg-primary"
-                        : "bg-border-strong"
+                        ? "scale-125 bg-primary"
+                        : "scale-100 bg-border-strong"
                   }`}
                 />
               );

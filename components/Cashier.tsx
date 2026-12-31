@@ -1,6 +1,6 @@
 "use client";
-import { ChevronRightIcon, ShoppingBagIcon, Trash2Icon } from "lucide-react";
-import { useState, type Dispatch, type SetStateAction } from "react";
+import { CheckIcon, ChevronRightIcon, ShoppingBagIcon, Trash2Icon } from "lucide-react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import { lineTotal, optionText, rupiah, shortPrice, subtotalOf, unitPrice } from "../lib/calc";
 import { lineOf, productsOf, type Product } from "../lib/menu";
@@ -28,30 +28,78 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
 }) {
   const [choosing, setChoosing] = useState<Product | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
+  const [cartClosing, setCartClosing] = useState(false);
   const [paying, setPaying] = useState(false);
   const [done, setDone] = useState<Sale | null>(null);
+  const [activeCat, setActiveCat] = useState<string>("");
+  const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openPayAfterCartClose = useRef(false);
+
   const products = productsOf(menu);
   const categories = [...new Set(products.map((p) => p.category))];
   const count = cart.reduce((sum, l) => sum + l.qty, 0);
   const total = subtotalOf(cart);
+  const currentCat = activeCat && categories.includes(activeCat) ? activeCat : (categories[0] ?? "");
 
   const qtyByItemId = new Map<string, number>();
   for (const line of cart) {
     qtyByItemId.set(line.itemId, (qtyByItemId.get(line.itemId) ?? 0) + line.qty);
   }
 
+  useEffect(() => {
+    if (categories.length <= 1) return;
+    const headings = categories
+      .map((c) => ({ category: c, el: document.getElementById(catId(c)) }))
+      .filter((x): x is { category: string; el: HTMLElement } => Boolean(x.el));
+    if (!headings.length) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length) {
+          const hit = headings.find((h) => h.el === visible[0].target);
+          if (hit) setActiveCat(hit.category);
+        }
+      },
+      { rootMargin: "-96px 0px -65% 0px", threshold: 0 },
+    );
+    for (const h of headings) observer.observe(h.el);
+    return () => observer.disconnect();
+  }, [categories.join("|")]);
+
+  useEffect(() => () => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+  }, []);
+
+  function notifyAdded(line: Line) {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    setToast({ id: Date.now(), text: `+${line.qty} ${line.name}` });
+    toastTimer.current = setTimeout(() => setToast(null), 1500);
+  }
+
+  function addToCart(line: Line) {
+    setCart((c) => addLine(c, line));
+    notifyAdded(line);
+  }
+
   function pick(product: Product) {
     const [first, ...others] = product.rows;
     if (others.length || first.hasOptions) return setChoosing(product);
-    setCart((c) => addLine(c, lineOf(first)));
+    addToCart(lineOf(first));
   }
 
-  function pay() {
-    setCartOpen(false);
-    setPaying(true);
+  function payFromCartSheet() {
+    openPayAfterCartClose.current = true;
+    setCartClosing(true);
   }
 
-  const cartView = <Cart cart={cart} setCart={setCart} onPay={pay} />;
+  function openCartSheet() {
+    setCartClosing(false);
+    setCartOpen(true);
+  }
 
   return (
     <div className="tablet:grid tablet:grid-cols-[minmax(0,1fr)_384px]">
@@ -64,16 +112,28 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
         )}
 
         {categories.length > 1 && (
-          <nav aria-label="Kategori menu" className="flex gap-2 overflow-x-auto pt-4 pb-2">
-            {categories.map((category) => (
-              <a
-                key={category}
-                href={`#${catId(category)}`}
-                className="inline-flex min-h-8 shrink-0 items-center rounded-md border border-border bg-surface-subtle px-3 py-1 text-sm font-medium text-foreground-secondary transition-[background-color,border-color,color] duration-[var(--duration-instant)] ease-[var(--ease-out)] hover:border-foreground/40 hover:bg-surface-hover hover:text-foreground"
-              >
-                {category}
-              </a>
-            ))}
+          <nav
+            aria-label="Kategori menu"
+            className="sticky top-[var(--atas,48px)] z-10 -mx-4 flex gap-2 overflow-x-auto border-b border-border bg-surface-subheader px-4 py-2 tablet:-mx-6 tablet:px-6"
+          >
+            {categories.map((category) => {
+              const active = category === currentCat;
+              return (
+                <a
+                  key={category}
+                  href={`#${catId(category)}`}
+                  onClick={() => setActiveCat(category)}
+                  aria-current={active ? "true" : undefined}
+                  className={`inline-flex min-h-8 shrink-0 items-center rounded-md border px-3 py-1 text-sm font-medium transition-[background-color,border-color,color,scale,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] active:scale-[0.96] ${
+                    active
+                      ? "border-foreground bg-foreground text-background shadow-xs"
+                      : "border-border bg-background text-foreground-secondary hover:border-foreground/40 hover:bg-surface-subtle hover:text-foreground"
+                  }`}
+                >
+                  {category}
+                </a>
+              );
+            })}
           </nav>
         )}
 
@@ -107,30 +167,66 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
             )}
           </div>
         </div>
-        {cartView}
+        <Cart cart={cart} count={count} setCart={setCart} onPay={() => setPaying(true)} />
       </aside>
 
-      {count > 0 && (
-        <div className="motion-sheet-up fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-sm tablet:hidden">
-          <Button className="w-full justify-between" onClick={() => setCartOpen(true)}>
-            <span className="inline-flex items-center gap-2">
-              <ShoppingBagIcon className="size-4" strokeWidth={2} aria-hidden="true" />
-              <span>Lihat pesanan</span>
-              <span
-                key={count}
-                className="motion-pop inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-primary-foreground/20 px-2 text-xs font-bold tabular-nums"
-              >
-                {count}
-              </span>
-            </span>
-            <span className="font-bold tabular-nums">{rupiah(total)}</span>
-          </Button>
+      {toast && (
+        <div
+          key={toast.id}
+          role="status"
+          aria-live="polite"
+          className="motion-toast pointer-events-none fixed left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full bg-foreground px-4 py-2 text-xs font-semibold text-background shadow-sm bottom-[calc(84px+env(safe-area-inset-bottom))] tablet:bottom-6"
+        >
+          <CheckIcon className="size-4 text-success-border" strokeWidth={2.5} aria-hidden="true" />
+          <span className="max-w-64 truncate">{toast.text}</span>
         </div>
       )}
 
+      <div
+        data-visible={count > 0}
+        aria-hidden={count === 0}
+        className="motion-bar fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface-subtle/95 px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] shadow-sm backdrop-blur-[2px] tablet:hidden"
+      >
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            tabIndex={count > 0 ? 0 : -1}
+            aria-label={`Lihat pesanan (${count})`}
+            onClick={openCartSheet}
+          >
+            <ShoppingBagIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+            <span
+              key={count}
+              className="motion-pop inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-foreground px-2 text-xs font-bold text-background tabular-nums"
+            >
+              {count}
+            </span>
+          </Button>
+          <Button
+            className="flex-1 justify-between"
+            tabIndex={count > 0 ? 0 : -1}
+            onClick={() => setPaying(true)}
+          >
+            <span>Bayar</span>
+            <span key={total} className="motion-tick font-bold tabular-nums">{rupiah(total)}</span>
+          </Button>
+        </div>
+      </div>
+
       {cartOpen && (
-        <AppDialog title={`Pesanan (${count})`} onClose={() => setCartOpen(false)}>
-          {cartView}
+        <AppDialog
+          title={`Pesanan (${count})`}
+          open={!cartClosing}
+          onClose={() => {
+            setCartOpen(false);
+            setCartClosing(false);
+            if (openPayAfterCartClose.current) {
+              openPayAfterCartClose.current = false;
+              setPaying(true);
+            }
+          }}
+        >
+          <Cart cart={cart} count={count} setCart={setCart} onPay={payFromCartSheet} />
         </AppDialog>
       )}
       {choosing && (
@@ -139,7 +235,7 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
           menu={menu}
           onClose={() => setChoosing(null)}
           onAdd={(line) => {
-            setCart((c) => addLine(c, line));
+            addToCart(line);
             setChoosing(null);
           }}
         />
@@ -195,10 +291,16 @@ function ProductRow({ product, inCart, onPick }: { product: Product; inCart: num
   );
 }
 
-function Cart({ cart, setCart, onPay }: { cart: Line[]; setCart: Dispatch<SetStateAction<Line[]>>; onPay: () => void }) {
+function Cart({ cart, count, setCart, onPay }: {
+  cart: Line[];
+  count: number;
+  setCart: Dispatch<SetStateAction<Line[]>>;
+  onPay: () => void;
+}) {
   const [removing, setRemoving] = useState<Line | null>(null);
   const [emptying, setEmptying] = useState(false);
   const setQty = (key: string, qty: number) => setCart((c) => c.map((l) => (l.key === key ? { ...l, qty } : l)));
+  const total = subtotalOf(cart);
 
   if (!cart.length) {
     return (
@@ -212,7 +314,7 @@ function Cart({ cart, setCart, onPay }: { cart: Line[]; setCart: Dispatch<SetSta
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex items-center justify-between border-b border-border pb-2">
-        <span className={caption}>{cart.length} baris menu</span>
+        <span className={caption}>{count} porsi · {cart.length} baris</span>
         <Button variant="destructive-ghost" size="sm" onClick={() => setEmptying(true)}>
           <Trash2Icon className="size-4" strokeWidth={2} aria-hidden="true" />
           <span>Kosongkan</span>
@@ -230,7 +332,7 @@ function Cart({ cart, setCart, onPay }: { cart: Line[]; setCart: Dispatch<SetSta
                   <strong className="text-sm font-semibold text-foreground">{line.name}</strong>
                   {line.detail && <span className={`${caption} ml-1`}>{line.detail}</span>}
                 </div>
-                <span className={price}>{rupiah(lineTotal(line))}</span>
+                <span key={line.qty} className={`${price} motion-tick`}>{rupiah(lineTotal(line))}</span>
               </div>
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">
@@ -254,7 +356,7 @@ function Cart({ cart, setCart, onPay }: { cart: Line[]; setCart: Dispatch<SetSta
       <div className="flex flex-col gap-3 border-t border-border pt-3">
         <div className={grandTotal}>
           <span>Total</span>
-          <span className="tabular-nums">{rupiah(subtotalOf(cart))}</span>
+          <span key={total} className="motion-tick tabular-nums">{rupiah(total)}</span>
         </div>
         <Button className="w-full" onClick={onPay}>Bayar</Button>
       </div>

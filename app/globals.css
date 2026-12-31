@@ -13,33 +13,37 @@
   --radius-xl: 16px;
   --radius-full: 9999px;
 
-  /* Surface & ink palette (warm charcoal + dim sum vermilion) */
+  /* Surface & ink palette (Option 2: Brand Lacquer Header → Parchment Sub-header → Crisp Paper) */
   --background: #ffffff;
-  --surface-subtle: #faf8f8;
-  --surface-muted: #f4f0f0;
-  --surface-hover: #ece6e6;
-  --foreground: #171212;
-  --foreground-secondary: #433b3b;
+  --surface-header: #c4141c;
+  --surface-header-foreground: #ffffff;
+  --surface-header-muted: #f9d2d4;
+  --surface-subheader: #f6f1ea;
+  --surface-subtle: #faf7f2;
+  --surface-muted: #f1eae1;
+  --surface-hover: #e8dfd3;
+  --foreground: #1a1513;
+  --foreground-secondary: #463d38;
   --card: #ffffff;
-  --card-foreground: #171212;
+  --card-foreground: #1a1513;
   --popover: #ffffff;
-  --popover-foreground: #171212;
+  --popover-foreground: #1a1513;
 
   /* Brand accent */
-  --primary: #c8121a;
+  --primary: #c4141c;
   --primary-foreground: #ffffff;
-  --primary-hover: #a80e15;
-  --primary-active: #8e0b11;
+  --primary-hover: #a41017;
+  --primary-active: #8b0c12;
   --primary-soft: #fdeeee;
   --primary-border: #f3c4c6;
 
   /* Neutral semantic roles */
-  --secondary: #f4f0f0;
-  --secondary-foreground: #171212;
-  --muted: #f4f0f0;
-  --muted-foreground: #665c5c;
-  --accent: #f4f0f0;
-  --accent-foreground: #171212;
+  --secondary: #f1eae1;
+  --secondary-foreground: #1a1513;
+  --muted: #f1eae1;
+  --muted-foreground: #655b55;
+  --accent: #f1eae1;
+  --accent-foreground: #1a1513;
 
   /* Status tokens */
   --destructive: #b41920;
@@ -47,18 +51,18 @@
   --destructive-hover: #941319;
   --destructive-soft: #fef2f2;
   --destructive-border: #f2c4c6;
-  --success: #166534;
+  --success: #15693a;
   --success-soft: #ecfdf3;
-  --success-border: #bbf7d0;
+  --success-border: #b7eccb;
   --warning: #92400e;
   --warning-soft: #fef7e6;
-  --warning-border: #f5d89a;
+  --warning-border: #f4d58d;
 
   /* Borders & focus */
-  --border: #e5dddd;
-  --border-strong: #c8bcbc;
-  --input: #9a8f8f;
-  --ring: #171212;
+  --border: #e5ddd4;
+  --border-strong: #c9beb1;
+  --input: #9b9085;
+  --ring: #1a1513;
 
   /* Elevation shadows (warm ink tinted) */
   --shadow-xs: 0 1px 2px rgb(23 18 18 / 0.05);
@@ -69,9 +73,11 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
-  --duration-instant: 120ms;
-  --duration-fast: 160ms;
-  --duration-normal: 220ms;
+  --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --duration-instant: 130ms;
+  --duration-fast: 180ms;
+  --duration-normal: 240ms;
+  --duration-sheet: 280ms;
 }
 
 @theme inline {
@@ -80,6 +86,10 @@
   --font-marker: var(--font-permanent-marker), cursive;
 
   --color-background: var(--background);
+  --color-surface-header: var(--surface-header);
+  --color-surface-header-foreground: var(--surface-header-foreground);
+  --color-surface-header-muted: var(--surface-header-muted);
+  --color-surface-subheader: var(--surface-subheader);
   --color-surface-subtle: var(--surface-subtle);
   --color-surface-muted: var(--surface-muted);
   --color-surface-hover: var(--surface-hover);
@@ -167,12 +177,143 @@
   outline-offset: -2px;
 }
 
-/* ── Motion keyframes & transition helpers ────────────────────────────── */
+/* ── Component Enter/Exit Motion (Dialog, Bottom Sheet, Alert, Tabs, Checkbox) ── */
+
+[data-slot="dialog-overlay"],
+[data-slot="alert-dialog-overlay"] {
+  opacity: 1;
+  transition: opacity var(--duration-normal) var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+[data-slot="dialog-overlay"][data-starting-style],
+[data-slot="dialog-overlay"][data-ending-style],
+[data-slot="alert-dialog-overlay"][data-starting-style],
+[data-slot="alert-dialog-overlay"][data-ending-style] {
+  opacity: 0;
+}
+
+[data-slot="dialog-overlay"][data-ending-style],
+[data-slot="alert-dialog-overlay"][data-ending-style] {
+  transition-duration: var(--duration-fast);
+}
+
+/* Mobile bottom sheet: full slide from bottom edge */
+[data-slot="dialog-content"] {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    transform var(--duration-sheet) var(--ease-sheet),
+    opacity var(--duration-fast) var(--ease-out);
+  will-change: transform, opacity;
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+[data-slot="dialog-content"][data-starting-style],
+[data-slot="dialog-content"][data-ending-style] {
+  opacity: 0;
+  transform: translateY(100%);
+}
+
+[data-slot="dialog-content"][data-ending-style] {
+  transition-duration: 200ms;
+}
+
+/* Tablet/desktop centered modal: crisp scale + lift */
+@media (min-width: 48rem) {
+  [data-slot="dialog-content"] {
+    transform: translateY(-50%) scale(1);
+    transition:
+      transform var(--duration-normal) var(--ease-out),
+      opacity var(--duration-fast) var(--ease-out);
+
+    @starting-style {
+      opacity: 0;
+      transform: translateY(calc(-50% + 12px)) scale(0.95);
+    }
+  }
+
+  [data-slot="dialog-content"][data-starting-style],
+  [data-slot="dialog-content"][data-ending-style] {
+    opacity: 0;
+    transform: translateY(calc(-50% + 12px)) scale(0.95);
+  }
+
+  [data-slot="dialog-content"][data-ending-style] {
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-in-out);
+  }
+}
+
+/* AlertDialog centered modal */
+[data-slot="alert-dialog-content"] {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+  transition:
+    transform var(--duration-normal) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out);
+  will-change: transform, opacity;
+
+  @starting-style {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 8px)) scale(0.94);
+  }
+}
+
+[data-slot="alert-dialog-content"][data-starting-style],
+[data-slot="alert-dialog-content"][data-ending-style] {
+  opacity: 0;
+  transform: translate(-50%, calc(-50% + 8px)) scale(0.94);
+}
+
+[data-slot="alert-dialog-content"][data-ending-style] {
+  transition-duration: var(--duration-fast);
+  transition-timing-function: var(--ease-in-out);
+}
+
+/* Sliding Tabs indicator powered by Base UI CSS vars */
+[data-slot="tabs-indicator"] {
+  transform: translateX(var(--active-tab-left, 0px));
+  width: var(--active-tab-width, 0px);
+  transition:
+    transform var(--duration-normal) var(--ease-out),
+    width var(--duration-normal) var(--ease-out);
+  will-change: transform, width;
+}
+
+/* Checkbox checkmark spring pop */
+[data-slot="checkbox-indicator"] {
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    transform var(--duration-fast) var(--ease-spring),
+    opacity var(--duration-instant) var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+[data-slot="checkbox-indicator"][data-starting-style],
+[data-slot="checkbox-indicator"][data-ending-style] {
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+/* ── Micro-animation keyframes & helpers ──────────────────────────────── */
 
 @keyframes kk-enter {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -190,24 +331,29 @@
 }
 
 @keyframes kk-pop {
-  from {
+  0% {
     opacity: 0;
-    transform: scale(0.88);
+    transform: scale(0.8);
   }
-  to {
+  65% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
     opacity: 1;
     transform: scale(1);
   }
 }
 
-@keyframes kk-sheet-up {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
+@keyframes kk-tick {
+  0% {
+    transform: scale(0.86);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+  60% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
   }
 }
 
@@ -215,34 +361,70 @@
   0%, 100% {
     transform: translateX(0);
   }
-  25% {
-    transform: translateX(-4px);
+  20% {
+    transform: translateX(-6px);
   }
-  75% {
-    transform: translateX(4px);
+  45% {
+    transform: translateX(5px);
+  }
+  70% {
+    transform: translateX(-3px);
+  }
+}
+
+@keyframes kk-toast {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
 .motion-enter {
-  animation: kk-enter var(--duration-normal) var(--ease-out) both;
+  animation: kk-enter var(--duration-normal) var(--ease-out) backwards;
 }
 
 .motion-fade {
-  animation: kk-fade var(--duration-fast) var(--ease-out) both;
+  animation: kk-fade var(--duration-fast) var(--ease-out) backwards;
 }
 
 .motion-pop {
-  animation: kk-pop var(--duration-fast) var(--ease-out) both;
+  animation: kk-pop 200ms var(--ease-out) backwards;
 }
 
-.motion-sheet-up {
-  animation: kk-sheet-up var(--duration-normal) var(--ease-sheet) both;
+.motion-tick {
+  animation: kk-tick 180ms var(--ease-out) backwards;
 }
 
 .motion-shake {
-  animation: kk-shake 240ms var(--ease-out) both;
+  animation: kk-shake 280ms var(--ease-out) backwards;
 }
 
+.motion-toast {
+  animation: kk-toast 200ms var(--ease-out) backwards;
+}
+
+/* Mobile sticky cart bar: smooth slide-up & slide-down */
+.motion-bar {
+  transform: translateY(100%);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--duration-sheet) var(--ease-sheet),
+    opacity var(--duration-fast) var(--ease-out);
+  will-change: transform, opacity;
+}
+
+.motion-bar[data-visible="true"] {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Collapsible sections (MoneyInput keypad, PayDialog customer & discount) */
 .motion-collapsible {
   display: grid;
   grid-template-rows: 0fr;
@@ -259,6 +441,12 @@
 
 .motion-collapsible > div {
   overflow: hidden;
+  transform: translateY(-4px);
+  transition: transform var(--duration-normal) var(--ease-out);
+}
+
+.motion-collapsible[data-open="true"] > div {
+  transform: translateY(0);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -268,12 +456,15 @@
 
   .motion-enter,
   .motion-pop,
-  .motion-sheet-up,
-  .motion-shake {
-    animation: kk-fade 120ms ease-out both;
+  .motion-tick,
+  .motion-shake,
+  .motion-toast {
+    animation: kk-fade 120ms ease-out backwards;
   }
 
+  [data-slot="dialog-overlay"],
   [data-slot="dialog-content"],
+  [data-slot="alert-dialog-overlay"],
   [data-slot="alert-dialog-content"],
   [data-slot="tabs-indicator"],
   [data-slot="tabs-content"],
@@ -282,7 +473,9 @@
   [data-slot="toggle-group-item"],
   [data-slot="checkbox"],
   [data-slot="checkbox-indicator"],
-  .motion-collapsible {
+  .motion-bar,
+  .motion-collapsible,
+  .motion-collapsible > div {
     transition-duration: 0.01ms !important;
   }
 }

@@ -6,8 +6,8 @@ Dibaca sebagai: aplikasi kasir untuk penjaga gerai dimsum di HP/tablet Android, 
 
 | Keputusan | Alasan |
 |---|---|
-| Merah `#C8121A` aksen utama + warna status semantik terbatas (hijau sukses, kuning peringatan, merah hapus) | Merah logo tetap menjadi fokus utama (judul kategori, total, tombol bayar), sementara status kembalian/kurang, koneksi offline, dan aksi berbahaya langsung terbaca tanpa harus membaca kalimat panjang |
-| Latar putih + permukaan netral hangat (`#FAF8F8`, `#F4F0F0`), tanpa mode gelap | Sama dengan price list; dipakai di meja kasir yang terang dengan pembedaan bidang yang jelas antara daftar menu, kartu ringkasan, dan pratinjau nota |
+| Merah lacquer `#C4141C` sebagai aksen utama & bidang header + warna status semantik terbatas (hijau sukses `#15693A`, kuning peringatan `#92400E`, merah hapus `#B41920`) | Header merah memberi identitas gerai yang tegas, sementara status kembalian/kurang, koneksi offline, dan aksi berbahaya langsung terbaca tanpa harus membaca kalimat panjang |
+| Pemisahan latar 3 tingkat: Header `#C4141C` → Sub-header perkamen `#F6F1EA` → Konten putih `#FFFFFF` (tanpa mode gelap) | Memisahkan bilah navigasi, bilah filter/kategori lengket, dan daftar menu secara jelas di meja kasir yang terang |
 | Skala jarak ketat 4/8pt (`4 / 8 / 12 / 16 / 24 / 32 / 48`) | Menghilangkan nilai acak pada jarak, padding, radius, dan tinggi elemen agar perataan konsisten di semua layar |
 | Dua tingkat garis batas (`1px` pemisah halus, `2px` jangkar struktural) + bayangan halus bertinta hangat | Memisahkan bidang dialog dan bilah bawah secara jelas tanpa membuat seluruh antarmuka terasa melayang |
 | Poppins (`400 / 500 / 600 / 700`) untuk teks + `tabular-nums` untuk semua nominal | Sama dengan huruf daftar harga; bobot medium (`500`) memperhalus hierarki label dan tombol sekunder, angka sejajar vertikal saat dihitung |

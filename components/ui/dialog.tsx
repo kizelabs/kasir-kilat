@@ -12,21 +12,24 @@ function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
 }
 
-function DialogContent({ className, ...props }: DialogPrimitive.Popup.Props) {
+function DialogContent({ className, children, ...props }: DialogPrimitive.Popup.Props) {
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Backdrop
         data-slot="dialog-overlay"
-        className="fixed inset-0 z-40 bg-foreground/45 backdrop-blur-[2px] transition-opacity duration-[var(--duration-normal)] ease-[var(--ease-out)] data-[starting-style]:opacity-0 data-[ending-style]:opacity-0"
+        className="fixed inset-0 z-40 bg-foreground/45 backdrop-blur-[2px]"
       />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-xl border border-border bg-popover text-popover-foreground shadow-lg outline-none transition-[transform,opacity] duration-[var(--duration-normal)] ease-[var(--ease-sheet)] data-[starting-style]:translate-y-6 data-[starting-style]:opacity-0 data-[ending-style]:translate-y-6 data-[ending-style]:opacity-0 tablet:top-1/2 tablet:bottom-auto tablet:-translate-y-1/2 tablet:rounded-xl tablet:data-[starting-style]:translate-y-[calc(-50%+8px)] tablet:data-[starting-style]:scale-[0.97] tablet:data-[ending-style]:translate-y-[calc(-50%+8px)] tablet:data-[ending-style]:scale-[0.97]",
+          "fixed inset-x-3 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-[calc(100%-24px)] max-w-lg flex-col rounded-t-xl border border-border bg-popover text-popover-foreground shadow-lg outline-none tablet:inset-x-0 tablet:top-1/2 tablet:bottom-auto tablet:w-full tablet:rounded-xl",
           className
         )}
         {...props}
-      />
+      >
+        <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-border-strong tablet:hidden" aria-hidden="true" />
+        {children}
+      </DialogPrimitive.Popup>
     </DialogPrimitive.Portal>
   )
 }
@@ -42,7 +45,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="dialog-body" className={cn("grid min-h-0 gap-4 overflow-y-auto p-4", className)} {...props} />
+  return <div data-slot="dialog-body" className={cn("grid min-h-0 gap-3 overflow-y-auto p-4 tablet:gap-4", className)} {...props} />
 }
 
 function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {

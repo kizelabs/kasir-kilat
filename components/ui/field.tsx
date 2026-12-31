@@ -11,7 +11,7 @@ function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
   return (
     <fieldset
       data-slot="field-set"
-      className={cn("flex flex-col gap-3", className)}
+      className={cn("flex flex-col gap-2 tablet:gap-3", className)}
       {...props}
     />
   )

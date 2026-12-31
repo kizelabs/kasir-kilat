@@ -60,7 +60,7 @@ function when(sale: Sale) {
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-const orderType = (sale: Sale) => (sale.orderType === "dine_in" ? "Makan di tempat" : "Bawa pulang");
+const orderType = (sale: Sale) => (sale.orderType === "dine_in" ? "Dine In" : "Take Away");
 
 const callNumber = (sale: Sale): PrintLine => ({ text: String(sale.queue), center: true, bold: true, huge: true });
 

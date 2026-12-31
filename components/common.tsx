@@ -23,7 +23,7 @@ export function CategoryHeading({ id, children }: { id?: string; children: React
   return (
     <h2
       id={id}
-      className="scroll-mt-32 border-b-2 border-foreground pt-6 pb-2 font-marker text-2xl leading-tight tracking-[0.01em] text-primary"
+      className="scroll-mt-36 border-b-2 border-foreground pt-6 pb-2 font-marker text-2xl leading-tight tracking-[0.01em] text-primary"
     >
       {children}
     </h2>
@@ -41,14 +41,44 @@ export function Star() {
   );
 }
 
-export function AppDialog({ title, onClose, footer, children }: {
+export function AppDialog({
+  title,
+  open: controlledOpen,
+  onBeforeClose,
+  onClose,
+  footer,
+  children,
+}: {
   title: string;
+  open?: boolean;
+  onBeforeClose?: () => boolean;
   onClose: () => void;
   footer?: ReactNode;
   children: ReactNode;
 }) {
+  const [internalOpen, setInternalOpen] = useState(true);
+  const closedRef = useRef(false);
+  const isOpen = controlledOpen === undefined ? internalOpen : controlledOpen && internalOpen;
+
+  function finishClose() {
+    if (closedRef.current) return;
+    closedRef.current = true;
+    onClose();
+  }
+
   return (
-    <Dialog open disablePointerDismissal onOpenChange={(open) => !open && onClose()}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(next) => {
+        if (!next) {
+          if (onBeforeClose && !onBeforeClose()) return;
+          setInternalOpen(false);
+        }
+      }}
+      onOpenChangeComplete={(openNow) => {
+        if (!openNow) finishClose();
+      }}
+    >
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
@@ -73,8 +103,24 @@ export function ConfirmDialog({ title, description, confirmLabel, disabled, onCo
   onClose: () => void;
   children?: ReactNode;
 }) {
+  const [open, setOpen] = useState(true);
+  const confirmedRef = useRef(false);
+  const finishedRef = useRef(false);
+
   return (
-    <AlertDialog open onOpenChange={(open) => !open && onClose()}>
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) setOpen(false);
+      }}
+      onOpenChangeComplete={(openNow) => {
+        if (!openNow && !finishedRef.current) {
+          finishedRef.current = true;
+          if (confirmedRef.current) onConfirm();
+          onClose();
+        }
+      }}
+    >
       <AlertDialogContent>
         <AlertDialogTitle>{title}</AlertDialogTitle>
         <AlertDialogDescription>{description}</AlertDialogDescription>
@@ -85,8 +131,8 @@ export function ConfirmDialog({ title, description, confirmLabel, disabled, onCo
             variant="destructive"
             disabled={disabled}
             onClick={() => {
-              onConfirm();
-              onClose();
+              confirmedRef.current = true;
+              setOpen(false);
             }}
           >
             {confirmLabel}
@@ -228,7 +274,7 @@ export function MoneyInput({ label, value, prefix = "Rp", onChange }: {
     setOpen((prev) => {
       const next = !prev;
       if (next) {
-        requestAnimationFrame(() => padRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+        setTimeout(() => padRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }), 240);
       }
       return next;
     });
@@ -294,7 +340,7 @@ export function MoneyInput({ label, value, prefix = "Rp", onChange }: {
             </Button>
           )}
           <ChevronDownIcon
-            className={`pointer-events-none size-4 text-muted-foreground transition-transform duration-[var(--duration-fast)] ease-[var(--ease-out)] ${
+            className={`pointer-events-none size-4 text-muted-foreground transition-[rotate,transform,color] duration-[var(--duration-fast)] ease-[var(--ease-out)] ${
               open ? "rotate-180 text-foreground" : ""
             }`}
             strokeWidth={2}
@@ -303,7 +349,7 @@ export function MoneyInput({ label, value, prefix = "Rp", onChange }: {
         </div>
       </div>
 
-      <div ref={padRef} className="motion-collapsible" data-open={open} inert={!open}>
+      <div ref={padRef} className="motion-collapsible" data-open={open}>
         <div className="flex flex-col gap-2 pt-2">
           <NumericKeypad
             label={`Papan angka ${label}`}
@@ -348,7 +394,7 @@ export function Stepper({ label, value, min = 0, max = 99, className = "", onCha
           <MinusIcon className="size-4" strokeWidth={2} aria-hidden="true" />
         </Button>
       )}
-      <span className="min-w-6 text-center text-sm font-semibold tabular-nums" aria-live="polite">
+      <span key={value} className="motion-tick min-w-6 text-center text-sm font-semibold tabular-nums" aria-live="polite">
         {value}
       </span>
       <Button

@@ -26,3 +26,22 @@ export async function PUT(request: Request) {
   );
   return Response.json({});
 }
+
+export async function DELETE(request: Request) {
+  const role = await sessionRole();
+  if (!role) return fail(401, "Belum masuk");
+  if (role !== "owner") return fail(403, "Hanya pemilik yang bisa menghapus menu");
+  const body = await request.json().catch(() => null);
+  const id = typeof body?.id === "string" ? body.id.trim() : "";
+  const category = typeof body?.category === "string" ? body.category.trim() : "";
+
+  if (id && id.length <= 60) {
+    const { rowCount } = await pool().query("delete from menu_items where id = $1", [id]);
+    return Response.json({ deleted: rowCount ?? 0 });
+  }
+  if (category && category.length <= 40) {
+    const { rowCount } = await pool().query("delete from menu_items where kind = 'item' and category = $1", [category]);
+    return Response.json({ deleted: rowCount ?? 0 });
+  }
+  return fail(400, "Pilih menu atau kategori yang akan dihapus");
+}

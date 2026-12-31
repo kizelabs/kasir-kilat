@@ -149,35 +149,53 @@ export default function App() {
   return (
     <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
       <header
-        className="sticky top-0 z-20 border-b border-border bg-background/95 pt-[env(safe-area-inset-top)] shadow-xs"
+        className="sticky top-0 z-20 border-b border-primary-active bg-surface-header text-surface-header-foreground pt-[env(safe-area-inset-top)] shadow-xs"
         ref={header}
       >
-        <div className="flex min-h-12 items-center gap-1 px-4 py-2">
-          <h1 className="mr-auto text-base font-bold tracking-[-0.01em] whitespace-nowrap text-primary">Kasir Jiu Dimsum</h1>
+        <div className="flex min-h-12 items-center gap-2 px-4 py-2">
+          <h1 className="mr-auto text-base font-bold tracking-[-0.01em] whitespace-nowrap text-surface-header-foreground">
+            Kasir Jiu Dimsum
+          </h1>
           <Button
-            variant={btReady ? "secondary" : "ghost"}
-            size="sm"
-            className="min-w-0 shrink px-2"
+            variant="ghost"
+            size="icon-sm"
+            className="border-transparent bg-white/15 text-surface-header-foreground focus-visible:outline-surface-header-foreground enabled:hover:bg-white/25 enabled:hover:text-surface-header-foreground"
             onClick={connectPrinter}
             disabled={!btReady}
-            title={!btReady ? "Bluetooth tidak didukung di browser ini" : undefined}
+            aria-label={!btReady ? "Bluetooth tidak didukung" : printer ? `Printer terhubung: ${printer}` : "Hubungkan printer"}
+            title={!btReady ? "Bluetooth tidak didukung di browser ini" : printer ? `Printer: ${printer}` : "Hubungkan printer"}
           >
             <PrinterIcon className="size-4" strokeWidth={2} aria-hidden="true" />
-            {printer && <span className="size-2 rounded-full bg-success" aria-hidden="true" />}
-            <span className="max-w-32 truncate">
-              {!btReady ? "Bluetooth off" : printer ? printer : "Printer"}
-            </span>
+            {printer && (
+              <span
+                className="absolute top-1 right-1 size-2 rounded-full bg-success-border ring-2 ring-surface-header"
+                aria-hidden="true"
+              />
+            )}
           </Button>
-          <Button variant="ghost" size="sm" className="px-2" onClick={() => setLeaving(true)} disabled={!online}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="text-surface-header-muted focus-visible:outline-surface-header-foreground enabled:hover:bg-white/15 enabled:hover:text-surface-header-foreground"
+            onClick={() => setLeaving(true)}
+            disabled={!online}
+            aria-label="Keluar"
+            title="Keluar"
+          >
             <LogOutIcon className="size-4" strokeWidth={2} aria-hidden="true" />
-            <span>Keluar</span>
           </Button>
         </div>
         {role === "owner" && (
           <div className="px-4">
-            <TabsList aria-label="Halaman">
+            <TabsList aria-label="Halaman" indicatorClassName="bg-surface-header-foreground">
               {TABS.map(([id, label]) => (
-                <TabsTrigger key={id} value={id}>{label}</TabsTrigger>
+                <TabsTrigger
+                  key={id}
+                  value={id}
+                  className="text-surface-header-muted hover:text-surface-header-foreground focus-visible:outline-surface-header-foreground data-active:text-surface-header-foreground"
+                >
+                  {label}
+                </TabsTrigger>
               ))}
             </TabsList>
           </div>
@@ -204,7 +222,7 @@ export default function App() {
           )}
         </Alert>
       )}
-      <main>{role === "owner" ? <TabsContent value={tab}>{page}</TabsContent> : page}</main>
+      <main>{role === "owner" ? <TabsContent key={tab} value={tab}>{page}</TabsContent> : page}</main>
       {leaving && (
         <ConfirmDialog
           title="Keluar dari kasir?"

@@ -39,7 +39,7 @@ export function reportRows(sales: Sale[]): (string | number)[][] {
       s.queue,
       date.toLocaleDateString("id-ID"),
       date.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
-      s.orderType === "dine_in" ? "Makan di tempat" : "Bawa pulang",
+      s.orderType === "dine_in" ? "Dine In" : "Take Away",
       s.customer,
       s.lines
         .map((l) => `${l.qty}x ${l.name} ${l.detail} ${optionText(l) ? `(${optionText(l)})` : ""}`.replace(/\s+/g, " ").trim())

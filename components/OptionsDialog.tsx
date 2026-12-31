@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FieldLegend, FieldSet } from "@/components/ui/field";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -7,6 +7,8 @@ import { lineTotal, rupiah } from "../lib/calc";
 import { lineOf, type Product } from "../lib/menu";
 import type { Line, MenuItem } from "../lib/types";
 import { AppDialog, between, caption, Choices, price, Star, Stepper } from "./common";
+
+const portionLabel = (detail: string) => detail.replace(/^isi\s+/i, "");
 
 export default function OptionsDialog({ product, menu, onAdd, onClose }: {
   product: Product;
@@ -21,6 +23,8 @@ export default function OptionsDialog({ product, menu, onAdd, onClose }: {
   const [toppings, setToppings] = useState<string[]>([]);
   const [extra, setExtra] = useState<Record<string, number>>({});
   const [qty, setQty] = useState(1);
+  const [closing, setClosing] = useState(false);
+  const pendingLine = useRef<Line | null>(null);
 
   const portions = product.rows.filter((r) => r.variant === variant);
   const item = portions.length === 1 ? portions[0] : portions.find((r) => r.id === portion);
@@ -37,6 +41,12 @@ export default function OptionsDialog({ product, menu, onAdd, onClose }: {
     setSauces([]);
     setToppings([]);
     setExtra({});
+  }
+
+  function submit() {
+    if (!line || closing) return;
+    pendingLine.current = line;
+    setClosing(true);
   }
 
   const group = (title: string, hint: string, kind: MenuItem["kind"], picked: string[], set: (v: string[]) => void) =>
@@ -57,18 +67,27 @@ export default function OptionsDialog({ product, menu, onAdd, onClose }: {
   return (
     <AppDialog
       title={product.name}
-      onClose={onClose}
+      open={!closing}
+      onClose={() => {
+        if (pendingLine.current) {
+          const added = pendingLine.current;
+          pendingLine.current = null;
+          onAdd(added);
+        } else {
+          onClose();
+        }
+      }}
       footer={
         <>
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm font-medium text-foreground-secondary">Jumlah porsi</span>
             <Stepper label="porsi" value={qty} min={1} max={999} onChange={setQty} />
           </div>
-          <Button className="w-full" disabled={!line} onClick={() => line && onAdd(line)}>
+          <Button className="w-full" disabled={!line || closing} onClick={submit}>
             {line ? (
               <span className="inline-flex w-full items-center justify-between gap-2">
                 <span>Tambah ke pesanan</span>
-                <span className="tabular-nums">{rupiah(lineTotal(line))}</span>
+                <span key={lineTotal(line)} className="motion-tick tabular-nums">{rupiah(lineTotal(line))}</span>
               </span>
             ) : variant === undefined ? (
               "Pilih varian dulu"
@@ -81,20 +100,26 @@ export default function OptionsDialog({ product, menu, onAdd, onClose }: {
     >
       {variants.length > 1 && (
         <FieldSet>
-          <FieldLegend>Varian</FieldLegend>
+          <div className={between}>
+            <FieldLegend className="mb-0">Varian</FieldLegend>
+            {variant === undefined && <span className="text-xs font-medium text-primary">Wajib</span>}
+          </div>
           <Choices label="Varian" value={variant} options={variants.map((v) => [v, v || "Biasa"] as const)} onChange={chooseVariant} />
         </FieldSet>
       )}
       {portions.length > 1 && (
         <FieldSet className="motion-enter">
-          <FieldLegend>Isi</FieldLegend>
+          <div className={between}>
+            <FieldLegend className="mb-0">Isi</FieldLegend>
+            {!item && <span className="text-xs font-medium text-primary">Wajib</span>}
+          </div>
           <Choices
             label="Isi per porsi"
             value={item?.id}
             options={portions.map((r) => [
               r.id,
               <span key={r.id} className="inline-flex items-center tabular-nums">
-                {r.detail} · {rupiah(r.price)}
+                {portionLabel(r.detail)} · {rupiah(r.price)}
                 {r.star && <Star />}
               </span>,
             ] as const)}
@@ -104,7 +129,7 @@ export default function OptionsDialog({ product, menu, onAdd, onClose }: {
       )}
       {portions.length === 1 && (
         <div className={`${between} motion-enter rounded-lg border border-border bg-surface-subtle px-4 py-3`}>
-          <span className="text-sm font-medium text-foreground-secondary">{portions[0].detail || "Standar"}</span>
+          <span className="text-sm font-medium text-foreground-secondary">{portionLabel(portions[0].detail) || "Standar"}</span>
           <strong className={price}>{rupiah(portions[0].price)}</strong>
         </div>
       )}

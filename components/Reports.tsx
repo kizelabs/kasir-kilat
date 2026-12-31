@@ -98,33 +98,37 @@ export default function Reports({ onExpired, onChanged }: { onExpired: () => voi
   const preset = presets.find(([, , start]) => from === start && to === daysAgo(0))?.[0];
 
   return (
-    <div className="mx-auto max-w-4xl px-4 pb-12 tablet:px-6">
-      <div className="flex flex-col gap-4 border-b border-border py-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Choices
-            label="Rentang laporan"
-            size="sm"
-            value={preset}
-            options={presets.map(([id, label]) => [id, label] as const)}
-            onChange={(id) => range(presets.find((p) => p[0] === id)![2])}
-          />
-          <Button variant="secondary" size="sm" disabled={!sales?.length} onClick={exportExcel}>
-            <DownloadIcon className="size-4" strokeWidth={2} aria-hidden="true" />
-            <span>Unduh Excel</span>
-          </Button>
-        </div>
+    <div>
+      <div className="border-b border-border bg-surface-subheader">
+        <div className="mx-auto flex max-w-4xl flex-col gap-3 px-4 py-3 tablet:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Choices
+              label="Rentang laporan"
+              size="sm"
+              value={preset}
+              options={presets.map(([id, label]) => [id, label] as const)}
+              onChange={(id) => range(presets.find((p) => p[0] === id)![2])}
+            />
+            <Button variant="outline" size="sm" disabled={!sales?.length} onClick={exportExcel}>
+              <DownloadIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+              <span>Unduh Excel</span>
+            </Button>
+          </div>
 
-        <div className="grid grid-cols-2 gap-3 tablet:max-w-md">
-          <Field>
-            <FieldLabel htmlFor="from">Dari</FieldLabel>
-            <Input id="from" type="date" value={from} max={to} onChange={(e) => e.target.value && range(e.target.value, to)} />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="to">Sampai</FieldLabel>
-            <Input id="to" type="date" value={to} min={from} onChange={(e) => e.target.value && range(from, e.target.value)} />
-          </Field>
+          <div className="grid grid-cols-2 gap-3 tablet:max-w-md">
+            <Field>
+              <FieldLabel htmlFor="from">Dari</FieldLabel>
+              <Input id="from" type="date" className="bg-background" value={from} max={to} onChange={(e) => e.target.value && range(e.target.value, to)} />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="to">Sampai</FieldLabel>
+              <Input id="to" type="date" className="bg-background" value={to} min={from} onChange={(e) => e.target.value && range(from, e.target.value)} />
+            </Field>
+          </div>
         </div>
       </div>
+
+      <div className="mx-auto max-w-4xl px-4 pb-12 tablet:px-6">
 
       {note && (
         <Alert variant="warning" className="mt-4">
@@ -138,7 +142,7 @@ export default function Reports({ onExpired, onChanged }: { onExpired: () => voi
       ) : !sales.length ? (
         <p className={empty}>Belum ada transaksi pada rentang ini.</p>
       ) : (
-        <div className="motion-enter">
+        <div key={`${from}-${to}`} className="motion-enter">
           <section className="mt-6 overflow-hidden rounded-xl border border-border bg-surface-subtle shadow-xs">
             <div className="border-b border-border bg-background p-6">
               <span className="text-sm font-medium text-muted-foreground">Omzet</span>
@@ -251,6 +255,7 @@ export default function Reports({ onExpired, onChanged }: { onExpired: () => voi
           onClose={() => setSelected(null)}
         />
       )}
+      </div>
     </div>
   );
 }

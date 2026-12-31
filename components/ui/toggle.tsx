@@ -5,7 +5,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 const toggleVariants = cva(
-  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md border font-semibold select-none transition-[background-color,border-color,color,box-shadow,transform,opacity] duration-[var(--duration-instant)] ease-[var(--ease-out)] enabled:active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45",
+  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md border font-semibold select-none transition-[background-color,border-color,color,box-shadow,scale,transform,opacity] duration-[var(--duration-fast)] ease-[var(--ease-out)] enabled:active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-45",
   {
     variants: {
       variant: {
@@ -13,8 +13,9 @@ const toggleVariants = cva(
           "border-border-strong bg-background text-foreground shadow-xs not-aria-pressed:hover:border-foreground/40 not-aria-pressed:hover:bg-surface-subtle aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:focus-visible:outline-background",
       },
       size: {
-        default: "min-h-12 min-w-12 px-4 py-2 text-sm",
-        sm: "relative min-h-8 min-w-8 px-3 py-1 text-sm after:absolute after:-inset-y-2 after:inset-x-0",
+        default:
+          "relative min-h-8 min-w-8 px-3 py-1 text-xs after:absolute after:-inset-y-2 after:inset-x-0 tablet:min-h-12 tablet:min-w-12 tablet:px-4 tablet:py-2 tablet:text-sm tablet:after:inset-0",
+        sm: "relative min-h-8 min-w-8 px-3 py-1 text-xs after:absolute after:-inset-y-2 after:inset-x-0 tablet:text-sm",
       },
     },
     defaultVariants: {

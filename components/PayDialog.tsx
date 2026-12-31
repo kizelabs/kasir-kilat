@@ -1,6 +1,6 @@
 "use client";
 import { BanknoteIcon, ChevronDownIcon, QrCodeIcon, ShoppingBagIcon, UtensilsIcon } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -14,14 +14,16 @@ export default function PayDialog({ cart, onPaid, onClose }: {
   onPaid: (sale: Sale) => void;
   onClose: () => void;
 }) {
-  const [orderType, setOrderType] = useState<Sale["orderType"]>("dine_in");
+  const [orderType, setOrderType] = useState<Sale["orderType"]>("take_away");
   const [customer, setCustomer] = useState("");
   const [discountType, setDiscountType] = useState<Sale["discountType"]>("rp");
   const [discountValue, setDiscountValue] = useState(0);
   const [method, setMethod] = useState<Sale["method"]>("cash");
   const [cash, setCash] = useState(0);
   const [extrasOpen, setExtrasOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [error, setError] = useState("");
+  const savedSale = useRef<Sale | null>(null);
 
   const subtotal = subtotalOf(cart);
   const discount = discountOf(subtotal, discountType, discountValue);
@@ -30,6 +32,7 @@ export default function PayDialog({ cart, onPaid, onClose }: {
   const enough = paid >= total;
 
   function confirm() {
+    if (closing) return;
     const now = new Date();
     try {
       const sale: Sale = {
@@ -51,7 +54,8 @@ export default function PayDialog({ cart, onPaid, onClose }: {
         voidReason: "",
       };
       saveSale(sale);
-      onPaid(sale);
+      savedSale.current = sale;
+      setClosing(true);
     } catch {
       setError("Transaksi gagal disimpan di perangkat. Kosongkan ruang penyimpanan lalu coba lagi.");
     }
@@ -69,7 +73,16 @@ export default function PayDialog({ cart, onPaid, onClose }: {
   return (
     <AppDialog
       title="Pembayaran"
-      onClose={onClose}
+      open={!closing}
+      onClose={() => {
+        if (savedSale.current) {
+          const sale = savedSale.current;
+          savedSale.current = null;
+          onPaid(sale);
+        } else {
+          onClose();
+        }
+      }}
       footer={
         <>
           {discount > 0 && (
@@ -80,7 +93,7 @@ export default function PayDialog({ cart, onPaid, onClose }: {
           )}
           <div className={grandTotal}>
             <span>Total</span>
-            <span className="tabular-nums">{rupiah(total)}</span>
+            <span key={total} className="motion-tick tabular-nums">{rupiah(total)}</span>
           </div>
           {method === "cash" && (
             <div
@@ -92,11 +105,13 @@ export default function PayDialog({ cart, onPaid, onClose }: {
               }`}
             >
               <span>{enough ? "Kembalian" : "Kurang"}</span>
-              <strong className="font-bold tabular-nums">{rupiah(Math.abs(paid - total))}</strong>
+              <strong key={paid - total} className="motion-tick font-bold tabular-nums">
+                {rupiah(Math.abs(paid - total))}
+              </strong>
             </div>
           )}
           <FieldError>{error}</FieldError>
-          <Button className="w-full" disabled={!enough} onClick={confirm}>
+          <Button className="w-full" disabled={!enough || closing} onClick={confirm}>
             {method === "qris" ? "QRIS diterima, simpan" : "Simpan pembayaran tunai"}
           </Button>
         </>
@@ -128,13 +143,17 @@ export default function PayDialog({ cart, onPaid, onClose }: {
         />
       </FieldSet>
 
-      {method === "cash" && (
-        <div className="motion-enter flex flex-col gap-3">
+      {method === "cash" ? (
+        <div key="cash-panel" className="motion-enter flex flex-col gap-3">
           <FieldSet>
             <FieldLegend>Uang diterima</FieldLegend>
             <Choices label="Pilihan uang dibayar" value={String(cash)} options={suggestions} onChange={(v) => setCash(Number(v))} />
           </FieldSet>
           <MoneyInput label="Nominal lain" value={cash} onChange={setCash} />
+        </div>
+      ) : (
+        <div key="qris-panel" className="motion-enter rounded-lg border border-border bg-surface-subtle px-4 py-3 text-sm text-foreground-secondary">
+          Pastikan pembayaran QRIS sebesar <strong className="font-semibold text-foreground tabular-nums">{rupiah(total)}</strong> sudah masuk sebelum menyimpan.
         </div>
       )}
 
@@ -146,17 +165,17 @@ export default function PayDialog({ cart, onPaid, onClose }: {
           value={orderType}
           options={[
             [
-              "dine_in",
-              <span key="dine_in" className="inline-flex items-center gap-2">
-                <UtensilsIcon className="size-4" strokeWidth={2} aria-hidden="true" />
-                <span>Makan di tempat</span>
-              </span>,
-            ],
-            [
               "take_away",
               <span key="take_away" className="inline-flex items-center gap-2">
                 <ShoppingBagIcon className="size-4" strokeWidth={2} aria-hidden="true" />
-                <span>Bawa pulang</span>
+                <span>Take Away</span>
+              </span>,
+            ],
+            [
+              "dine_in",
+              <span key="dine_in" className="inline-flex items-center gap-2">
+                <UtensilsIcon className="size-4" strokeWidth={2} aria-hidden="true" />
+                <span>Dine In</span>
               </span>,
             ],
           ]}
@@ -169,22 +188,22 @@ export default function PayDialog({ cart, onPaid, onClose }: {
           type="button"
           aria-expanded={extrasOpen}
           onClick={() => setExtrasOpen((open) => !open)}
-          className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-md px-2 text-left text-sm font-medium text-foreground-secondary transition-colors duration-[var(--duration-instant)] ease-[var(--ease-out)] hover:bg-surface-subtle hover:text-foreground"
+          className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-md px-2 text-left text-sm font-medium text-foreground-secondary transition-[background-color,color,scale] duration-[var(--duration-instant)] ease-[var(--ease-out)] hover:bg-surface-subtle hover:text-foreground active:scale-[0.99]"
         >
           <span className="min-w-0 flex-1">
             <span>Pelanggan &amp; diskon</span>
             {extrasSummary && <span className={`${caption} ml-2 font-semibold text-primary`}>{extrasSummary}</span>}
           </span>
           <ChevronDownIcon
-            className={`size-4 shrink-0 text-muted-foreground transition-transform duration-[var(--duration-fast)] ease-[var(--ease-out)] ${
-              extrasOpen ? "rotate-180" : ""
+            className={`size-4 shrink-0 text-muted-foreground transition-[rotate,transform,color] duration-[var(--duration-fast)] ease-[var(--ease-out)] ${
+              extrasOpen ? "rotate-180 text-foreground" : ""
             }`}
             strokeWidth={2}
             aria-hidden="true"
           />
         </button>
 
-        <div className="motion-collapsible" data-open={extrasOpen} inert={!extrasOpen}>
+        <div className="motion-collapsible" data-open={extrasOpen}>
           <div className="flex flex-col gap-4 pt-3">
             <Field>
               <FieldLabel htmlFor="customer">Nama pelanggan</FieldLabel>
