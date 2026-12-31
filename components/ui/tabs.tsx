@@ -37,7 +37,7 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
 }
 
 function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
-  return <TabsPrimitive.Panel data-slot="tabs-content" className={cn("motion-enter", className)} {...props} />
+  return <TabsPrimitive.Panel data-slot="tabs-content" className={cn(className)} {...props} />
 }
 
 export { Tabs, TabsList, TabsTrigger, TabsContent }

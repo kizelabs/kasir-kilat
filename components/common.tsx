@@ -691,7 +691,9 @@ export function SwipeToDelete({
   children: ReactNode;
 }) {
   const [revealed, setRevealed] = useState(false);
+  const [swiping, setSwiping] = useState(false);
   const trackRef = useRef<HTMLDivElement>(null);
+  const clearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const state = useRef({
     active: false,
     locked: null as null | "x" | "y",
@@ -703,12 +705,31 @@ export function SwipeToDelete({
     swiped: false,
   });
 
+  useEffect(() => () => {
+    if (clearTimerRef.current) clearTimeout(clearTimerRef.current);
+  }, []);
+
   function setOffset(x: number, animate: boolean) {
     const el = trackRef.current;
     if (!el) return;
+    if (clearTimerRef.current) {
+      clearTimeout(clearTimerRef.current);
+      clearTimerRef.current = null;
+    }
     el.style.transition = animate ? "transform var(--duration-fast) var(--ease-sheet)" : "none";
     el.style.transform = `translate3d(${x}px, 0, 0)`;
     state.current.currentX = x;
+    if (x === 0) {
+      const clearLayer = () => {
+        if (state.current.currentX === 0 && trackRef.current) {
+          trackRef.current.style.transition = "";
+          trackRef.current.style.transform = "";
+          setSwiping(false);
+        }
+      };
+      if (animate) clearTimerRef.current = setTimeout(clearLayer, 260);
+      else clearLayer();
+    }
   }
 
   function close() {
@@ -738,8 +759,8 @@ export function SwipeToDelete({
     const dy = e.clientY - s.startY;
 
     if (!s.locked) {
-      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-      if (Math.abs(dy) >= Math.abs(dx)) {
+      if (Math.abs(dx) < 14 && Math.abs(dy) < 10) return;
+      if (Math.abs(dy) * 1.5 >= Math.abs(dx)) {
         s.locked = "y";
         s.active = false;
         return;
@@ -751,6 +772,7 @@ export function SwipeToDelete({
       }
       s.locked = "x";
       s.swiped = true;
+      setSwiping(true);
       e.currentTarget.setPointerCapture?.(e.pointerId);
     }
 
@@ -760,6 +782,18 @@ export function SwipeToDelete({
       clamped = -SWIPE_REVEAL + (clamped + SWIPE_REVEAL) * 0.45;
     }
     setOffset(clamped, false);
+  }
+
+  function onPointerCancel(e: PointerEvent<HTMLDivElement>) {
+    const s = state.current;
+    if (!s.active) return;
+    s.active = false;
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    if (s.locked !== "x") return;
+    if (revealed) setOffset(-SWIPE_REVEAL, true);
+    else close();
   }
 
   function onPointerEnd(e: PointerEvent<HTMLDivElement>) {
@@ -787,13 +821,15 @@ export function SwipeToDelete({
     }
   }
 
+  const showAction = swiping || revealed;
+
   return (
     <div
       className={`relative overflow-hidden select-none touch-pan-y ${className}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerEnd}
-      onPointerCancel={onPointerEnd}
+      onPointerCancel={onPointerCancel}
       onClickCapture={(e) => {
         if ((e.target as HTMLElement).closest("[data-swipe-action]")) return;
         if (state.current.swiped) {
@@ -807,7 +843,12 @@ export function SwipeToDelete({
         }
       }}
     >
-      <div className="absolute inset-y-0 right-0 flex w-24 items-stretch py-1.5 pl-3">
+      <div
+        aria-hidden={!showAction}
+        className={`absolute inset-y-0 right-0 flex w-24 items-stretch py-1.5 pl-3 transition-opacity duration-[var(--duration-instant)] ${
+          showAction ? "visible opacity-100" : "pointer-events-none invisible opacity-0"
+        }`}
+      >
         <button
           type="button"
           data-swipe-action="true"
@@ -823,11 +864,7 @@ export function SwipeToDelete({
           <span>Hapus</span>
         </button>
       </div>
-      <div
-        ref={trackRef}
-        className="relative bg-background"
-        style={{ backfaceVisibility: "hidden", transform: "translate3d(0, 0, 0)" }}
-      >
+      <div ref={trackRef} className="relative bg-background">
         {children}
       </div>
     </div>

@@ -52,18 +52,30 @@ function dayHeading(key: string) {
   });
 }
 
+function localSalesForRange(preset: RangePreset): Sale[] | null {
+  const [from, to] = rangeDates(preset);
+  const start = new Date(`${from}T00:00:00`);
+  const end = new Date(`${to}T00:00:00`);
+  end.setDate(end.getDate() + 1);
+  const local = getSales()
+    .filter((s) => Date.parse(s.createdAt) >= +start && Date.parse(s.createdAt) < +end)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return local.length ? local : null;
+}
+
 export default function History({ onExpired }: { onExpired: () => void }) {
   const [range, setRange] = useState<RangePreset>("today");
   const [query, setQuery] = useState("");
   const [printFilter, setPrintFilter] = useState<PrintFilter>("all");
-  const [sales, setSales] = useState<Sale[] | null>(null);
+  const [sales, setSales] = useState<Sale[] | null>(() => localSalesForRange("today"));
   const [loading, setLoading] = useState(false);
   const [note, setNote] = useState("");
   const [selected, setSelected] = useState<Sale | null>(null);
   const [shown, setShown] = useState(PAGE);
-  const [printed, setPrinted] = useState<Record<string, PrintStatus>>({});
-  const [pendingIds, setPendingIds] = useState<Set<string>>(() => new Set());
+  const [printed, setPrinted] = useState<Record<string, PrintStatus>>(() => getPrinted());
+  const [pendingIds, setPendingIds] = useState<Set<string>>(() => new Set(getSales().filter((s) => s.pending).map((s) => s.id)));
   const latest = useRef(0);
+  const initialMount = useRef(true);
   const cancelDrop = useRef<(() => void) | null>(null);
 
   useEffect(() => () => cancelDrop.current?.(), []);
@@ -110,8 +122,13 @@ export default function History({ onExpired }: { onExpired: () => void }) {
   }, [range, onExpired]);
 
   useEffect(() => {
-    setSales(null);
     setShown(PAGE);
+    if (initialMount.current) {
+      initialMount.current = false;
+      load(true);
+      return;
+    }
+    setSales(null);
     load(false);
   }, [load]);
 
@@ -158,7 +175,7 @@ export default function History({ onExpired }: { onExpired: () => void }) {
 
   return (
     <div>
-      <div className="border-b border-border bg-surface-subheader">
+      <div data-tab-subheader className="border-b border-border bg-surface-subheader">
         <div className="mx-auto flex max-w-4xl flex-col gap-3 px-4 py-3 tablet:px-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Choices
@@ -228,7 +245,7 @@ export default function History({ onExpired }: { onExpired: () => void }) {
         </div>
       </div>
 
-      <div className="mx-auto max-w-4xl px-4 pb-12 tablet:px-6">
+      <div data-tab-body className="mx-auto max-w-4xl px-4 pb-12 tablet:px-6">
         {note && (
           <Alert variant="warning" className="mt-4">
             <Icon name="alert-circle" className="size-4 shrink-0" />
@@ -260,7 +277,10 @@ export default function History({ onExpired }: { onExpired: () => void }) {
           </div>
         ) : (
           <div key={`${range}-${printFilter}`} className="motion-enter">
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface-subtle px-4 py-3 text-sm">
+            <div
+              data-tab-card
+              className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface-subtle px-4 py-3 text-sm"
+            >
               <span className="font-medium text-foreground tabular-nums">
                 {activeSales.length} transaksi · {activePortions} porsi
                 {voidedCount > 0 && (

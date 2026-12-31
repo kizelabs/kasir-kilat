@@ -1,10 +1,10 @@
 "use client";
 import { Icon } from "./Icon";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { installTriggerTracking } from "../lib/client/motion";
+import { animateTabEnter, installTriggerTracking } from "../lib/client/motion";
 import { bluetoothSupported, choosePrinter, printerName, ThermerNotInstalledError, thermerSupported } from "../lib/client/printer";
 import { connectRealtime, REALTIME_MENU_EVENT } from "../lib/client/realtime";
 import * as store from "../lib/client/store";
@@ -20,11 +20,13 @@ import ThermerDialog from "./ThermerDialog";
 
 const OWNER_TABS = [["kasir", "Kasir"], ["riwayat", "Riwayat"], ["laporan", "Laporan"], ["menu", "Menu"]] as const;
 type Tab = (typeof OWNER_TABS)[number][0];
+const TAB_ORDER: readonly Tab[] = ["kasir", "riwayat", "laporan", "menu"];
 
 export default function App() {
   const [ready, setReady] = useState(false);
   const [role, setRoleState] = useState<Role | null>(null);
   const [tab, setTab] = useState<Tab>("kasir");
+  const [tabDir, setTabDir] = useState<-1 | 0 | 1>(0);
   const [menu, setMenuState] = useState<MenuItem[]>([]);
   const [cart, setCart] = useState<Line[]>([]);
   const [menuError, setMenuError] = useState("");
@@ -38,10 +40,21 @@ export default function App() {
   const [showThermerInstall, setShowThermerInstall] = useState(false);
   const [iosStandalone, setIosStandalone] = useState(false);
   const header = useRef<HTMLElement>(null);
+  const pageContainerRef = useRef<HTMLDivElement | null>(null);
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+
+  const switchTab = useCallback((next: Tab) => {
+    if (tabRef.current === next) return;
+    const dir = TAB_ORDER.indexOf(next) >= TAB_ORDER.indexOf(tabRef.current) ? 1 : -1;
+    setTabDir(dir);
+    setTab(next);
+  }, []);
 
   const changeRole = useCallback((next: Role | null) => {
     store.setRole(next);
     setRoleState(next);
+    setTabDir(0);
     setTab("kasir");
   }, []);
 
@@ -148,6 +161,14 @@ export default function App() {
     return () => observer.disconnect();
   }, [role]);
 
+  useLayoutEffect(() => {
+    if (!role || tabDir === 0 || !pageContainerRef.current) return;
+    const anims = animateTabEnter(pageContainerRef.current, tabDir);
+    return () => {
+      for (const anim of anims) anim.cancel();
+    };
+  }, [role, tab, tabDir]);
+
   async function connectPrinter() {
     try {
       await choosePrinter();
@@ -199,7 +220,7 @@ export default function App() {
     : <Cashier menu={menu} cart={cart} setCart={setCart} menuError={menuError} onRetry={loadMenu} onSaved={syncNow} />;
 
   return (
-    <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
+    <Tabs value={tab} onValueChange={(value) => switchTab(value as Tab)}>
       <PullToRefresh enabled={iosStandalone} hasCart={cart.length > 0} hasHeader />
       <header
         className="sticky top-0 z-20 border-b border-primary-active bg-surface-header text-surface-header-foreground pt-[env(safe-area-inset-top)] shadow-xs"
@@ -211,16 +232,24 @@ export default function App() {
           </h1>
           {role === "cashier" && (
             <>
-              <nav aria-label="Halaman" className="flex items-center gap-1">
+              <nav
+                aria-label="Halaman"
+                className="relative inline-grid grid-cols-2 rounded-md bg-black/15 p-0.5"
+              >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-[6px] bg-surface-header-foreground shadow-xs transition-transform duration-400 ease-[var(--ease-spring)]"
+                  style={{ transform: tab === "riwayat" ? "translate3d(100%, 0, 0)" : "translate3d(0, 0, 0)" }}
+                />
                 <Button
                   variant="ghost"
                   size="icon-sm"
                   className={
                     tab === "kasir"
-                      ? "border-transparent bg-surface-header-foreground text-surface-header shadow-xs focus-visible:outline-surface-header enabled:hover:bg-surface-header-foreground enabled:hover:text-surface-header"
-                      : "text-surface-header-muted focus-visible:outline-surface-header-foreground enabled:hover:bg-white/15 enabled:hover:text-surface-header-foreground"
+                      ? "relative z-10 border-transparent bg-transparent text-surface-header focus-visible:outline-surface-header enabled:hover:bg-transparent enabled:hover:text-surface-header"
+                      : "relative z-10 border-transparent bg-transparent text-surface-header-muted focus-visible:outline-surface-header-foreground enabled:hover:bg-transparent enabled:hover:text-surface-header-foreground"
                   }
-                  onClick={() => setTab("kasir")}
+                  onClick={() => switchTab("kasir")}
                   aria-label="Kasir"
                   aria-current={tab === "kasir" ? "page" : undefined}
                   title="Kasir"
@@ -232,10 +261,10 @@ export default function App() {
                   size="icon-sm"
                   className={
                     tab === "riwayat"
-                      ? "border-transparent bg-surface-header-foreground text-surface-header shadow-xs focus-visible:outline-surface-header enabled:hover:bg-surface-header-foreground enabled:hover:text-surface-header"
-                      : "text-surface-header-muted focus-visible:outline-surface-header-foreground enabled:hover:bg-white/15 enabled:hover:text-surface-header-foreground"
+                      ? "relative z-10 border-transparent bg-transparent text-surface-header focus-visible:outline-surface-header enabled:hover:bg-transparent enabled:hover:text-surface-header"
+                      : "relative z-10 border-transparent bg-transparent text-surface-header-muted focus-visible:outline-surface-header-foreground enabled:hover:bg-transparent enabled:hover:text-surface-header-foreground"
                   }
-                  onClick={() => setTab("riwayat")}
+                  onClick={() => switchTab("riwayat")}
                   aria-label="Riwayat transaksi"
                   aria-current={tab === "riwayat" ? "page" : undefined}
                   title="Riwayat transaksi"
@@ -347,11 +376,13 @@ export default function App() {
           )}
         </Alert>
       )}
-      <main>
+      <main className="overflow-x-clip">
         {role === "owner" ? (
-          <TabsContent key={tab} value={tab}>{page}</TabsContent>
+          <TabsContent key={tab} value={tab}>
+            <div ref={pageContainerRef}>{page}</div>
+          </TabsContent>
         ) : (
-          <div key={tab} className="motion-enter">{page}</div>
+          <div key={tab} ref={pageContainerRef}>{page}</div>
         )}
       </main>
       {leaving && (

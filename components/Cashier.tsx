@@ -150,7 +150,10 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
         )}
 
         {products.length > 0 && (
-          <div className="sticky top-[var(--atas,48px)] z-10 -mx-4 flex items-center gap-2 border-b border-border bg-surface-subheader px-4 py-2 tablet:-mx-6 tablet:px-6">
+          <div
+            data-tab-subheader
+            className="sticky top-[var(--atas,48px)] z-10 -mx-4 flex items-center gap-2 border-b border-border bg-surface-subheader px-4 py-2 tablet:-mx-6 tablet:px-6"
+          >
             {categories.length > 1 ? (
               <nav aria-label="Kategori menu" className="flex min-w-0 flex-1 gap-2 overflow-x-auto">
                 {categories.map((category) => {
@@ -217,7 +220,7 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
           </div>
         )}
 
-        <div ref={menuListRef}>
+        <div ref={menuListRef} data-tab-body>
           {categories.map((category) => {
             const items = products.filter((p) => p.category === category);
             return (
@@ -259,6 +262,7 @@ export default function Cashier({ menu, cart, setCart, menuError, onRetry, onSav
       </div>
 
       <aside
+        data-tab-aside
         className="hidden tablet:sticky tablet:top-[var(--atas,48px)] tablet:flex tablet:h-[calc(100dvh-var(--atas,48px))] tablet:flex-col tablet:gap-4 tablet:border-l-2 tablet:border-foreground tablet:bg-surface-subtle/40 tablet:p-4"
         aria-label="Pesanan"
       >

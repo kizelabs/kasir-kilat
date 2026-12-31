@@ -165,7 +165,7 @@ export default function MenuAdmin({ menu, onSaved, onExpired }: {
 
   return (
     <div>
-      <div className="border-b border-border bg-surface-subheader">
+      <div data-tab-subheader className="border-b border-border bg-surface-subheader">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3 tablet:px-6">
           <p className={muted}>
             {menu.length} item{hiddenCount > 0 ? ` · ${hiddenCount} disembunyikan` : ""}
@@ -177,7 +177,7 @@ export default function MenuAdmin({ menu, onSaved, onExpired }: {
         </div>
       </div>
 
-      <div className="mx-auto max-w-4xl px-4 pb-12 tablet:px-6">
+      <div data-tab-body className="mx-auto max-w-4xl px-4 pb-12 tablet:px-6">
 
       {pageError && (
         <Alert variant="destructive" className="mt-4">

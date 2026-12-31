@@ -238,13 +238,15 @@ input[type="date"]::-webkit-date-and-time-value {
   will-change: transform, opacity, clip-path;
 }
 
-/* Sliding Tabs indicator — compositor-only transform (zero layout thrash on mobile GPUs) */
+/* Sliding Tabs indicator — bouncing spring transform & width */
 [data-slot="tabs-indicator"] {
   transform: translate3d(var(--active-tab-left, 0px), 0, 0);
   width: var(--active-tab-width, 0px);
   backface-visibility: hidden;
-  transition: transform var(--duration-normal) var(--ease-out);
-  will-change: transform;
+  transition:
+    transform 460ms var(--ease-spring),
+    width 460ms var(--ease-spring);
+  will-change: transform, width;
 }
 
 /* Checkbox checkmark spring pop */

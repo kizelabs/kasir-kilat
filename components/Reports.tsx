@@ -22,14 +22,25 @@ const daysAgo = (n: number) => {
 };
 const PAGE = 50;
 
+function localSalesForDates(from: string, to: string): Sale[] | null {
+  const start = new Date(`${from}T00:00:00`);
+  const end = new Date(`${to}T00:00:00`);
+  end.setDate(end.getDate() + 1);
+  const local = getSales()
+    .filter((s) => Date.parse(s.createdAt) >= +start && Date.parse(s.createdAt) < +end)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return local.length ? local : null;
+}
+
 export default function Reports({ onExpired, onChanged }: { onExpired: () => void; onChanged: () => Promise<void> }) {
   const [from, setFrom] = useState(() => daysAgo(0));
   const [to, setTo] = useState(() => daysAgo(0));
-  const [sales, setSales] = useState<Sale[] | null>(null);
+  const [sales, setSales] = useState<Sale[] | null>(() => localSalesForDates(daysAgo(0), daysAgo(0)));
   const [note, setNote] = useState("");
   const [selected, setSelected] = useState<Sale | null>(null);
   const [shown, setShown] = useState(PAGE);
   const latest = useRef(0);
+  const initialMount = useRef(true);
   const cancelDrop = useRef<(() => void) | null>(null);
 
   useEffect(() => () => cancelDrop.current?.(), []);
@@ -71,8 +82,13 @@ export default function Reports({ onExpired, onChanged }: { onExpired: () => voi
   }, [from, to, onExpired]);
 
   useEffect(() => {
-    setSales(null);
     setShown(PAGE);
+    if (initialMount.current) {
+      initialMount.current = false;
+      load();
+      return;
+    }
+    setSales(null);
     load();
   }, [load]);
 
@@ -132,7 +148,7 @@ export default function Reports({ onExpired, onChanged }: { onExpired: () => voi
 
   return (
     <div>
-      <div className="border-b border-border bg-surface-subheader">
+      <div data-tab-subheader className="border-b border-border bg-surface-subheader">
         <div className="mx-auto flex max-w-4xl flex-col gap-3 px-4 py-3 tablet:px-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Choices
@@ -155,7 +171,7 @@ export default function Reports({ onExpired, onChanged }: { onExpired: () => voi
         </div>
       </div>
 
-      <div className="mx-auto max-w-4xl px-4 pb-12 tablet:px-6">
+      <div data-tab-body className="mx-auto max-w-4xl px-4 pb-12 tablet:px-6">
 
       {note && (
         <Alert variant="warning" className="mt-4">

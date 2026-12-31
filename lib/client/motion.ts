@@ -120,23 +120,42 @@ function getGenieDeltas(popup: HTMLElement, origin: RectLike | null) {
 
   const dx = targetX - centerX;
   const dy = targetY - centerY;
-  const ratioX = Math.max(0.08, Math.min(0.92, (targetX - box.left) / Math.max(1, box.width)));
-  const neckLeft = Math.max(4, Math.min(64, Math.round(ratioX * 100 - 18)));
-  const neckRight = Math.min(96, Math.max(36, Math.round(ratioX * 100 + 18)));
+  const ratioX = Math.max(0.12, Math.min(0.88, (targetX - box.left) / Math.max(1, box.width)));
+  const neckCenterPct = ratioX * 100;
   const fromBelow = dy >= 0;
-  const skew = Math.max(-9, Math.min(9, (dx / Math.max(240, window.innerWidth)) * -14));
+  const normDx = Math.max(-1, Math.min(1, dx / Math.max(220, window.innerWidth * 0.5)));
+  const skew = normDx * -13;
+  const tiltZ = normDx * (fromBelow ? 4.5 : -4.5);
+  const tiltX = fromBelow ? 14 : -14;
 
-  return { dx, dy, neckLeft, neckRight, fromBelow, skew };
+  return { dx, dy, neckCenterPct, fromBelow, skew, tiltZ, tiltX };
 }
 
-function clipFunnel(fromBelow: boolean, neckLeft: number, neckRight: number, pinch: number) {
-  const clamped = Math.max(0, Math.min(1, pinch));
-  const l = (neckLeft * clamped).toFixed(1);
-  const r = (100 - (100 - neckRight) * clamped).toFixed(1);
-  if (fromBelow) {
-    return `polygon(0% 0%, 100% 0%, ${r}% 100%, ${l}% 100%)`;
+/**
+ * Generates a 16-vertex smooth cosine S-curve Genie funnel polygon.
+ * Always emits the exact same 16 vertices so WAAPI interpolates continuously with zero snap.
+ */
+function curvedGenieClip(fromBelow: boolean, neckCenterPct: number, pinch: number): string {
+  const p = Math.max(0, Math.min(1, pinch));
+  const neckHalf = 11;
+  const neckL = Math.max(2, Math.min(76, neckCenterPct - neckHalf));
+  const neckR = Math.min(98, Math.max(24, neckCenterPct + neckHalf));
+  const segs = 7;
+  const left: string[] = [];
+  const right: string[] = [];
+
+  for (let i = 0; i <= segs; i++) {
+    const yFrac = i / segs;
+    const distFromWide = fromBelow ? yFrac : 1 - yFrac;
+    const sCurve = 0.5 * (1 - Math.cos(Math.PI * Math.pow(distFromWide, 1.1)));
+    const w = sCurve * p;
+    const lx = neckL * w;
+    const rx = 100 - (100 - neckR) * w;
+    const yPct = (yFrac * 100).toFixed(1);
+    left.push(`${lx.toFixed(1)}% ${yPct}%`);
+    right.unshift(`${rx.toFixed(1)}% ${yPct}%`);
   }
-  return `polygon(${l}% 0%, ${r}% 0%, 100% 100%, 0% 100%)`;
+  return `polygon(${[...left, ...right].join(", ")})`;
 }
 
 export function animateGenieOpen(
@@ -149,34 +168,46 @@ export function animateGenieOpen(
     return popup.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: "ease-out" });
   }
 
-  const { dx, dy, neckLeft, neckRight, fromBelow, skew } = getGenieDeltas(popup, origin);
-  const durationMs = 560;
-  const steps = 56;
-  const bounce = springSamples({ stiffness: 220, damping: 15, mass: 1, durationMs, steps });
+  const { dx, dy, neckCenterPct, fromBelow, skew, tiltZ, tiltX } = getGenieDeltas(popup, origin);
+  const durationMs = 620;
+  const steps = 62;
+  // Two slightly out-of-phase bouncing springs create organic soft-body squash & stretch.
+  const leadSpring = springSamples({ stiffness: 195, damping: 14, mass: 1, durationMs, steps });
+  const bloomSpring = springSamples({ stiffness: 155, damping: 12.8, mass: 1, durationMs, steps });
   const keyframes: Keyframe[] = [];
 
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
-    const p = bounce[i];
-    // Smooth position and genie funnel expansion coupled to bouncing spring settle.
-    const posT = Math.min(1, Math.pow(t, 0.72) * 1.15);
-    const invPos = 1 - Math.min(1, posT);
-    const tx = dx * invPos * invPos;
-    const ty = dy * invPos * invPos;
+    const lead = leadSpring[i];
+    // Bloom trails slightly behind vertical emergence for liquid genie expansion.
+    const trailIdx = Math.max(0, i - 5);
+    const bloom = i === steps ? 1 : bloomSpring[trailIdx];
 
-    // Height emerges ahead of width (classic genie lamp stretch), then both bounce gently into 1.0.
-    const sx = Math.max(0.08, 0.08 + 0.92 * (t < 0.45 ? Math.pow(t / 0.45, 1.35) * 0.75 : 0.75 + (p - 0.75)));
-    const sy = Math.max(0.14, 0.14 + 0.86 * p);
-    const clampedSx = Math.min(1.06, sx);
-    const clampedSy = Math.min(1.06, sy);
-    const pinch = Math.max(0, 1 - Math.min(1, t / 0.48));
-    const sk = skew * pinch;
-    const opacity = Math.min(1, t * 4.5);
+    // Smooth curved arc travel from button to resting center (never a stiff straight line).
+    const posLead = Math.max(0, Math.min(1.06, lead));
+    const rem = 1 - posLead;
+    const arcLift = Math.sin(Math.min(1, t * 1.45) * Math.PI) * (fromBelow ? -22 : 18);
+    const tx = dx * rem * (0.35 + 0.65 * Math.max(0, 1 - t * 1.2));
+    const ty = dy * rem + arcLift * (1 - t);
+
+    // Elastic squash-and-stretch: vertical emerges first, width blooms with a soft jelly bounce.
+    const sy = Math.max(0.14, 0.14 + 0.86 * lead + (lead - bloom) * 0.12);
+    const sx = Math.max(0.1, 0.1 + 0.9 * bloom - (lead - bloom) * 0.1);
+    const clampedSx = Math.min(1.11, sx);
+    const clampedSy = Math.min(1.11, sy);
+
+    // Curved S-funnel dissolves fluidly as bloom opens.
+    const pinch = Math.max(0, Math.pow(Math.max(0, 1 - bloom * 1.08), 1.25));
+    const flexWave = Math.sin(Math.min(1, t * 1.8) * Math.PI) * (1 - t);
+    const sk = skew * pinch + (skew * 0.22) * flexWave;
+    const rz = tiltZ * pinch + (tiltZ * 0.35) * flexWave;
+    const rx = tiltX * pinch;
+    const opacity = Math.min(1, Math.pow(t * 4.2, 0.85));
 
     keyframes.push({
       opacity: Number(opacity.toFixed(3)),
-      transform: `${baseTranslate} perspective(900px) translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${clampedSx.toFixed(4)}, ${clampedSy.toFixed(4)}) skewX(${sk.toFixed(2)}deg)`,
-      clipPath: clipFunnel(fromBelow, neckLeft, neckRight, pinch),
+      transform: `${baseTranslate} perspective(900px) translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotateX(${rx.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg) skewX(${sk.toFixed(2)}deg) scale(${clampedSx.toFixed(4)}, ${clampedSy.toFixed(4)})`,
+      clipPath: curvedGenieClip(fromBelow, neckCenterPct, pinch),
     });
   }
 
@@ -197,29 +228,34 @@ export function animateGenieClose(
     return popup.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 100, easing: "ease-in", fill: "forwards" });
   }
 
-  const { dx, dy, neckLeft, neckRight, fromBelow, skew } = getGenieDeltas(popup, origin);
-  const durationMs = 380;
-  const steps = 38;
+  const { dx, dy, neckCenterPct, fromBelow, skew, tiltZ, tiltX } = getGenieDeltas(popup, origin);
+  const durationMs = 440;
+  const steps = 44;
   const keyframes: Keyframe[] = [];
 
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
-    // Brief elastic anticipation swell before smooth suction into the trigger button.
-    const swell = t < 0.14 ? Math.sin((t / 0.14) * Math.PI) * 0.025 : 0;
-    const moveT = t < 0.1 ? 0 : (t - 0.1) / 0.9;
-    const easeIn = moveT * moveT * (2.2 - 1.2 * moveT);
-    const tx = dx * easeIn;
-    const ty = dy * easeIn;
-    const pinch = Math.min(1, Math.pow(moveT, 0.72) * 1.15);
-    const sx = Math.max(0.06, 1 + swell - 0.94 * Math.pow(moveT, 0.82));
-    const sy = Math.max(0.1, 1 + swell - 0.9 * Math.pow(moveT, 1.35));
+    // Soft elastic squash/inhale before gliding fluidly into the button along a curved path.
+    const inhale = t < 0.16 ? Math.sin((t / 0.16) * Math.PI) : 0;
+    const u = t < 0.1 ? 0 : (t - 0.1) / 0.9;
+    // Width narrows early while length stretches smoothly (trailing genie tail).
+    const travel = Math.pow(u, 1.55);
+    const arc = Math.sin(u * Math.PI) * (fromBelow ? -18 : 14);
+    const tx = dx * travel;
+    const ty = dy * travel + arc * (1 - u * 0.5) + inhale * (fromBelow ? -6 : 6);
+
+    const pinch = Math.min(1, Math.pow(u, 0.65) * 1.18);
+    const sx = Math.max(0.06, 1 + inhale * 0.035 - 0.94 * Math.pow(u, 0.78));
+    const sy = Math.max(0.1, 1 - inhale * 0.025 + Math.sin(u * Math.PI) * 0.08 - 0.9 * Math.pow(u, 1.45));
     const sk = skew * pinch;
-    const opacity = moveT > 0.65 ? Math.max(0, 1 - (moveT - 0.65) / 0.35) : 1;
+    const rz = tiltZ * pinch;
+    const rx = tiltX * pinch;
+    const opacity = u > 0.68 ? Math.max(0, 1 - (u - 0.68) / 0.32) : 1;
 
     keyframes.push({
       opacity: Number(opacity.toFixed(3)),
-      transform: `${baseTranslate} perspective(900px) translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)}) skewX(${sk.toFixed(2)}deg)`,
-      clipPath: clipFunnel(fromBelow, neckLeft, neckRight, pinch),
+      transform: `${baseTranslate} perspective(900px) translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotateX(${rx.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg) skewX(${sk.toFixed(2)}deg) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`,
+      clipPath: curvedGenieClip(fromBelow, neckCenterPct, pinch),
     });
   }
 
@@ -707,6 +743,122 @@ export function playFlipMorph(container: HTMLElement | null, snapshot: FlipSnaps
     anim.addEventListener("finish", cleanup, { once: true });
     anim.addEventListener("cancel", cleanup, { once: true });
     animations.push(anim);
+  }
+
+  return animations;
+}
+
+/**
+ * Plays a directional bouncing-spring tab transition with subtle sub-header parallax
+ * and lightweight stagger on visible sections/cards.
+ * Never transforms the outer fixed/sticky ancestors so sticky headers & fixed bars stay intact.
+ */
+export function animateTabEnter(container: HTMLElement | null, dir: -1 | 1): Animation[] {
+  if (!container || prefersReducedMotion()) return [];
+
+  const animations: Animation[] = [];
+  const subheader = container.querySelector<HTMLElement>("[data-tab-subheader]");
+  const body = container.querySelector<HTMLElement>("[data-tab-body]");
+  const aside = container.querySelector<HTMLElement>("[data-tab-aside]");
+
+  const runBounceSlide = (
+    el: HTMLElement,
+    distancePx: number,
+    options: { stiffness: number; damping: number; durationMs: number; delay?: number; scaleFrom?: number; opacityFrom?: number },
+  ) => {
+    if (typeof el.animate !== "function") return;
+    const { stiffness, damping, durationMs, delay = 0, scaleFrom = 1, opacityFrom = 0 } = options;
+    const steps = Math.max(40, Math.round(durationMs / 10));
+    const samples = springSamples({ stiffness, damping, mass: 1, durationMs, steps });
+
+    el.style.willChange = "transform, opacity";
+    const keyframes: Keyframe[] = samples.map((p, idx) => {
+      const tx = distancePx * (1 - p);
+      const scale = scaleFrom === 1 ? 1 : scaleFrom + (1 - scaleFrom) * Math.min(1.02, p);
+      const opacity = idx < 7 ? opacityFrom + (1 - opacityFrom) * (idx / 7) : 1;
+      return {
+        transform:
+          scaleFrom === 1
+            ? `translate3d(${tx.toFixed(2)}px, 0, 0)`
+            : `translate3d(${tx.toFixed(2)}px, 0, 0) scale(${scale.toFixed(4)})`,
+        opacity: Number(opacity.toFixed(3)),
+      };
+    });
+
+    const anim = el.animate(keyframes, {
+      duration: durationMs,
+      delay,
+      easing: "linear",
+      fill: "backwards",
+    });
+    const cleanup = () => {
+      el.style.willChange = "";
+    };
+    anim.addEventListener("finish", cleanup, { once: true });
+    anim.addEventListener("cancel", cleanup, { once: true });
+    animations.push(anim);
+  };
+
+  // Layer 1: Parchment sub-header glides slightly ahead (shallow parallax).
+  if (subheader) {
+    runBounceSlide(subheader, dir * 24, {
+      stiffness: 225,
+      damping: 16.5,
+      durationMs: 520,
+      opacityFrom: 0.55,
+    });
+  }
+
+  // Layer 2: Main body enters deeper with gentle scale settle.
+  if (body) {
+    runBounceSlide(body, dir * 44, {
+      stiffness: 200,
+      damping: 15.5,
+      durationMs: 580,
+      delay: 14,
+      scaleFrom: 0.99,
+      opacityFrom: 0.15,
+    });
+
+    // Layer 3: Subtle directional trailing stagger on visible sections/cards.
+    const vh = window.innerHeight;
+    const candidates = Array.from(body.querySelectorAll<HTMLElement>("section, [data-tab-card]")).filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.height > 0 && r.top < vh + 120 && r.bottom > -40;
+    });
+    candidates.slice(0, 6).forEach((el, idx) => {
+      runBounceSlide(el, dir * 16, {
+        stiffness: 195,
+        damping: 15.5,
+        durationMs: 540,
+        delay: 28 + idx * 26,
+        opacityFrom: 0.6,
+      });
+    });
+  }
+
+  // Optional tablet sidebar trails softly behind.
+  if (aside) {
+    const r = aside.getBoundingClientRect();
+    if (r.width > 0) {
+      runBounceSlide(aside, dir * 32, {
+        stiffness: 195,
+        damping: 15.5,
+        durationMs: 580,
+        delay: 40,
+        opacityFrom: 0.35,
+      });
+    }
+  }
+
+  // Fallback if a tab has neither subheader nor body markers.
+  if (!subheader && !body) {
+    runBounceSlide(container, dir * 48, {
+      stiffness: 205,
+      damping: 15,
+      durationMs: 560,
+      opacityFrom: 0,
+    });
   }
 
   return animations;
